@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VINCE</title>
+<style>
+  @property --bg             { syntax: '<color>'; inherits: true; initial-value: #0A0A0A; }
+  @property --surface        { syntax: '<color>'; inherits: true; initial-value: #0E0E0E; }
+  @property --fg             { syntax: '<color>'; inherits: true; initial-value: #FFFFFF; }
+  @property --fg-dim         { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.45); }
+  @property --line           { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.20); }
+  @property --dot-base       { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.12); }
+  @property --accent         { syntax: '<color>'; inherits: true; initial-value: #FF4D3D; }
+  @property --border         { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.08); }
+  @property --border-strong  { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.14); }
+  @property --border-hi      { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.22); }
+  @property --hover-bg       { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.06); }
+  @property --corner-bracket { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.60); }
+  @property --msg-user-bg    { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.04); }
+  @property --msg-bot-bg     { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.02); }
+  @property --bg-glow        { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.03); }
+  @property --on-accent      { syntax: '<color>'; inherits: true; initial-value: #0A0A0A; }
+  @property --accent-glow    { syntax: '<color>'; inherits: true; initial-value: rgba(255, 77, 61, 0.75); }
+  @property --accent-mid     { syntax: '<color>'; inherits: true; initial-value: rgba(255, 77, 61, 0.35); }
+  @property --accent-soft    { syntax: '<color>'; inherits: true; initial-value: rgba(255, 77, 61, 0.16); }
+  @property --peak-shadow    { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.75); }
+  @property --accent-shadow  { syntax: '<color>'; inherits: true; initial-value: #FF4D3D; }
+  @property --shadow-hi      { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.06); }
+  @property --shadow-lo      { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0.60); }
+  @property --shadow-drop    { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0.50); }
+
+  :root {
+    --bg: #0A0A0A;
+    --surface: #0E0E0E;
+    --fg: #FFFFFF;
+    --fg-dim: rgba(255, 255, 255, 0.45);
+    --line: rgba(255, 255, 255, 0.20);
+    --dot-base: rgba(255, 255, 255, 0.12);
+    --accent: #FF4D3D;
+
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --border-hi: rgba(255, 255, 255, 0.22);
+    --hover-bg: rgba(255, 255, 255, 0.06);
+    --corner-bracket: rgba(255, 255, 255, 0.60);
+    --msg-user-bg: rgba(255, 255, 255, 0.04);
+    --msg-bot-bg: rgba(255, 255, 255, 0.02);
+    --bg-glow: rgba(255, 255, 255, 0.03);
+    --on-accent: #0A0A0A;
+    --accent-glow: rgba(255, 77, 61, 0.75);
+    --accent-mid: rgba(255, 77, 61, 0.35);
+    --accent-soft: rgba(255, 77, 61, 0.16);
+    --peak-shadow: rgba(255, 255, 255, 0.75);
+    --accent-shadow: #FF4D3D;
+    --shadow-hi: rgba(255, 255, 255, 0.06);
+    --shadow-lo: rgba(0, 0, 0, 0.60);
+    --shadow-drop: rgba(0, 0, 0, 0.50);
+    --mono: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  }
+
+  :root[data-theme="light"] {
+    --bg: #E5E2DA;
+    --surface: #EFECE5;
+    --fg: #1A1917;
+    --fg-dim: rgba(26, 25, 23, 0.54);
+    --line: rgba(26, 25, 23, 0.22);
+    --dot-base: rgba(26, 25, 23, 0.14);
+    --accent: #FF4D3D;
+
+    --border: rgba(26, 25, 23, 0.11);
+    --border-strong: rgba(26, 25, 23, 0.18);
+    --border-hi: rgba(26, 25, 23, 0.30);
+    --hover-bg: rgba(26, 25, 23, 0.06);
+    --corner-bracket: rgba(26, 25, 23, 0.58);
+    --msg-user-bg: rgba(26, 25, 23, 0.05);
+    --msg-bot-bg: rgba(26, 25, 23, 0.025);
+    --bg-glow: rgba(26, 25, 23, 0.025);
+    --on-accent: #F4F1EA;
+    --accent-glow: rgba(255, 77, 61, 0.55);
+    --accent-mid: rgba(255, 77, 61, 0.28);
+    --accent-soft: rgba(255, 77, 61, 0.14);
+    --peak-shadow: rgba(0, 0, 0, 0.25);
+    --accent-shadow: rgba(0, 0, 0, 0.25);
+    --shadow-hi: rgba(255, 253, 248, 0.65);
+    --shadow-lo: rgba(26, 25, 23, 0.08);
+    --shadow-drop: rgba(26, 25, 23, 0.09);
+  }
+
+  :root.theme-ready {
+    transition:
+      --bg 300ms ease,
+      --surface 300ms ease,
+      --fg 300ms ease,
+      --fg-dim 300ms ease,
+      --line 300ms ease,
+      --dot-base 300ms ease,
+      --accent 300ms ease,
+      --border 300ms ease,
+      --border-strong 300ms ease,
+      --border-hi 300ms ease,
+      --hover-bg 300ms ease,
+      --corner-bracket 300ms ease,
+      --msg-user-bg 300ms ease,
+      --msg-bot-bg 300ms ease,
+      --bg-glow 300ms ease,
+      --on-accent 300ms ease,
+      --accent-glow 300ms ease,
+      --accent-mid 300ms ease,
+      --accent-soft 300ms ease,
+      --peak-shadow 300ms ease,
+      --accent-shadow 300ms ease,
+      --shadow-hi 300ms ease,
+      --shadow-lo 300ms ease,
+      --shadow-drop 300ms ease;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  input, textarea, .msg-body { user-select: text; }
+
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--fg);
+    height: 100vh;
+    overflow: hidden;
+    background-image: radial-gradient(circle at 30% -10%, var(--bg-glow), transparent 55%);
+  }
+
+  .view { display: none; flex-direction: column; height: 100vh; padding: 16px 18px 12px; gap: 12px; }
+  .view.active { display: flex; }
+
+  /* ── HEADER ───────────────────────────────────────────── */
+  .header { display: flex; align-items: flex-end; justify-content: space-between; }
+  .brand-title { font-size: 22px; font-weight: 700; letter-spacing: 7px; }
+  .brand-sub {
+    display: flex; align-items: center; gap: 8px; margin-top: 5px; min-height: 10px;
+    font-size: 10.5px; letter-spacing: 1.6px; color: var(--fg-dim); text-transform: uppercase;
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fg-dim); transition: all .25s; }
+  #live-view .live-dot.AWAKE, #live-view .live-dot.SPEAKING { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+  #setup-view .live-dot.AWAKE { background: var(--fg); box-shadow: 0 0 8px var(--fg-dim); }
+  .live-dot.SLEEPING { background: var(--fg-dim); animation: pulse 2.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+  @keyframes warnBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.22; } }
+
+  .hdr-actions { display: flex; gap: 8px; align-items: center; }
+  .pill-btn {
+    background: transparent; border: 1px solid var(--line); color: var(--fg);
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase;
+    padding: 7px 12px; border-radius: 9px; cursor: pointer; transition: border-color .15s, opacity .15s, transform .15s;
+  }
+  .pill-btn:hover { border-color: var(--fg); background: transparent; }
+  .theme-btn {
+    padding: 6px 9px; display: inline-flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+
+  /* ── LAYOUT ───────────────────────────────────────────── */
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.35fr 1.25fr; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 15px; display: flex; flex-direction: column; position: relative; overflow: hidden;
+    box-shadow:
+      inset 0 1px 0 var(--shadow-hi),
+      inset 0 -1px 0 var(--shadow-lo),
+      0 8px 24px var(--shadow-drop);
+  }
+  .card.is-active { border-color: var(--border-strong); }
+  .card.is-active::after {
+    content: ''; position: absolute; inset: 5px; pointer-events: none; z-index: 5;
+    background:
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 0 / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 0 / 1.5px 10px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 0 / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 0 / 1.5px 10px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 100% / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 100% / 1.5px 10px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 100% / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 100% / 1.5px 10px no-repeat;
+  }
+  .card-primary {
+    flex: 1.15 0 auto; padding: 15px 17px; justify-content: space-between;
+    border-color: var(--border-strong);
+  }
+  .card-support { padding: 11px 14px; }
+  .ent-card { flex: 0 0 auto; }
+
+  .card-num {
+    font-size: 9.5px; letter-spacing: 1.8px; color: var(--fg-dim); text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 9px;
+  }
+  .card-tag { color: var(--fg); letter-spacing: 1.4px; }
+  .hdr-meta-btn {
+    background: transparent; border: none; padding: 1px 6px; margin: -1px -6px; border-radius: 5px;
+    color: var(--fg-dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.8px;
+    text-transform: uppercase; cursor: pointer; transition: color .15s, background .15s;
+  }
+  .hdr-meta-btn:hover { color: var(--fg); background: var(--hover-bg); }
+
+  /* ── HERO SPECTRUM ────────────────────────────────────── */
+  .hero { flex: 1; min-height: 0; padding: 13px 15px 10px; }
+  .hero-stage { flex: 1; min-height: 0; position: relative; }
+  #terrain { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hud {
+    position: absolute; pointer-events: none; font-size: 9.5px; letter-spacing: 1px;
+    color: var(--fg-dim); line-height: 1.55; text-transform: uppercase;
+  }
+  .hud.tl { top: 2px; left: 2px; }
+  .hud.tr { top: 2px; right: 2px; text-align: right; }
+  .hud.bl { bottom: 2px; left: 2px; }
+  .hud .big { font-size: 26px; color: var(--fg); letter-spacing: 1px; line-height: 1.1; }
+  .hud .mid { font-size: 13px; color: var(--fg); }
+  .strip { height: 74px; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 6px; position: relative; }
+  #strip { width: 100%; height: 100%; display: block; }
+
+  /* ── AGENT / CONTROLS ─────────────────────────────────── */
+  .agent-row { display: flex; align-items: center; gap: 14px; }
+  .card-primary #face.robot-stage,
+  #face.robot-stage {
+    width: 38%; min-width: 116px; max-width: 152px; aspect-ratio: 1 / 1; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; position: relative;
+    background: transparent; border: none; border-radius: 0; overflow: visible;
+  }
+  #robot-rig {
+    position: relative; width: 84%; height: 84%;
+    background: var(--surface); border-radius: 14%;
+    transform-origin: 50% 82%; transition: transform 200ms ease;
+  }
+  #robot-photo {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; display: block; pointer-events: none; user-select: none;
+    filter: contrast(1.4) brightness(0.95); mix-blend-mode: screen;
+    transition: filter 300ms ease;
+  }
+  :root[data-theme="light"] #robot-photo {
+    filter: contrast(1.4) brightness(0.95) invert(1); mix-blend-mode: multiply;
+  }
+  #robot-fx {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; pointer-events: none; overflow: visible;
+  }
+  #robot-outer-fx {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; pointer-events: none; overflow: visible; z-index: 3;
+  }
+  #lens-lid-top, #lens-lid-bot { transition: transform 200ms ease; }
+  #lens-lid-top { transform: translateY(-24px); }
+  #lens-lid-bot { transform: translateY(24px); }
+  #robot-listen-ring {
+    transform-origin: 50% 52%; opacity: 0; transform: scale(0.92);
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  .robot-layer { opacity: 0; transition: opacity 200ms ease; }
+  @keyframes robotIdleBreath {
+    0%, 100% { transform: translateY(3px) rotate(-3.5deg); }
+    50% { transform: translateY(5px) rotate(-4.5deg); }
+  }
+  @keyframes lensFocus {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes listenPulse {
+    0%, 100% { transform: scale(0.97); }
+    50% { transform: scale(1.03); }
+  }
+  @keyframes zFloat {
+    0%   { transform: translate(0px, 8px); opacity: 0; }
+    15%  { opacity: 1; }
+    75%  { opacity: 1; }
+    100% { transform: translate(4px, -10px); opacity: 0; }
+  }
+
+  #face.state-standby #robot-rig { animation: robotIdleBreath 5.5s ease-in-out infinite; }
+  #face.state-standby #lens-lid-top { transform: translateY(0px); }
+  #face.state-standby.is-blinking #lens-lid-top { transform: translateY(11px); transition: none; }
+  #face.state-standby.is-blinking #lens-lid-bot { transform: translateY(-11px); transition: none; }
+
+  #face.state-listening #robot-rig { transform: translateY(-2px) rotate(1.5deg) scale(1.03); }
+  #face.state-listening #lens-lid-top { transform: translateY(-24px); }
+  #face.state-listening .fx-listening { opacity: 1; }
+  #face.state-listening .lens-focus-ring { transform-origin: 43.5px 61px; animation: lensFocus 7s linear infinite; }
+  #face.state-listening #robot-listen-ring {
+    opacity: 1; transform: scale(1); animation: listenPulse 2.4s steps(6, end) infinite;
+  }
+
+  #face.state-speaking #robot-rig {
+    transform: translateY(var(--speak-bob, -1px)) rotate(var(--speak-tilt, 0deg));
+    transition: transform 90ms ease-out;
+  }
+  #face.state-speaking #lens-lid-top { transform: translateY(-24px); }
+  #face.state-speaking .fx-speaking { opacity: 1; }
+
+  #face.state-sleep #robot-rig { transform: translateY(6px) rotate(-6.5deg) scale(0.96); }
+  #face.state-sleep #lens-lid-top { transform: translateY(11px); }
+  #face.state-sleep #lens-lid-bot { transform: translateY(-11px); }
+  #face.state-sleep .fx-sleep,
+  #face.state-sleep #robot-zzz { opacity: 1; }
+  #face.state-sleep .sleep-z { animation: zFloat 2.7s linear infinite; }
+  #face.state-sleep .sleep-z.z2 { animation-delay: 0.9s; }
+  #face.state-sleep .sleep-z.z3 { animation-delay: 1.8s; }
+
+  .card-primary > :not(.agent-row),
+  .card-primary .agent-txt { transition: opacity 200ms ease; }
+  .card-primary.is-sleep > :not(.agent-row),
+  .card-primary.is-sleep .agent-txt { opacity: 0.5; }
+
+  .agent-txt { flex: 1; min-width: 0; }
+  .agent-state { font-size: 17px; letter-spacing: 3px; }
+  .card-primary .agent-state { font-size: 20px; letter-spacing: 3.5px; font-weight: 700; }
+  .agent-meta { font-size: 10px; color: var(--fg-dim); margin-top: 5px; letter-spacing: 1px; line-height: 1.6; }
+  .hw-line {
+    display: flex; align-items: center; gap: 7px; margin-top: 5px; flex-wrap: wrap;
+    font-size: 9.5px; letter-spacing: 1px; color: var(--fg-dim); text-transform: uppercase;
+  }
+  .hw-line.is-ok { color: var(--fg); }
+  .hw-btn {
+    background: transparent; border: 1px solid var(--line); color: var(--fg);
+    font-family: var(--mono); font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 6px; cursor: pointer; line-height: 1.3;
+    transition: border-color .15s, opacity .15s;
+  }
+  .hw-btn:hover { border-color: var(--fg); }
+  .mode-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--fg); background: var(--fg); color: var(--bg);
+    font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
+    padding: 2px 7px; border-radius: 6px; text-transform: uppercase;
+  }
+  .sys-warn { color: var(--fg); font-weight: 700; animation: warnBlink 1s steps(1, end) infinite; }
+  .warn-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 13px; height: 13px; margin-left: 4px;
+    border: 1px solid var(--fg); border-radius: 3px;
+    font-size: 9px; font-weight: 700; line-height: 1; color: var(--fg); vertical-align: -1px;
+  }
+
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .ctrl-btn {
+    background: transparent; border: 1px solid var(--line); color: var(--fg);
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase;
+    padding: 10px 8px; border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px; transition: border-color .15s, opacity .15s, transform .15s;
+  }
+  .ctrl-btn:hover { border-color: var(--fg); background: transparent; }
+  .ctrl-btn.primary-action {
+    grid-column: span 2; padding: 12px; background: transparent;
+    border: 1px solid var(--accent); color: var(--accent); font-weight: 700; letter-spacing: 2px;
+  }
+  .ctrl-btn.primary-action:hover {
+    background: var(--accent); color: var(--on-accent); border-color: var(--accent);
+    box-shadow: 0 0 16px var(--accent-mid);
+  }
+  .ctrl-btn.primary-action.running {
+    border-color: var(--accent); color: var(--accent); box-shadow: 0 0 10px var(--accent-soft);
+  }
+  .ctrl-btn.primary-action.running:hover {
+    background: var(--accent); color: var(--on-accent); border-color: var(--accent);
+    box-shadow: 0 0 16px var(--accent-mid);
+  }
+  .ctrl-btn.mic.muted {
+    background: transparent; border: 1px dashed var(--corner-bracket);
+    color: var(--fg-dim); font-weight: 700;
+  }
+
+  /* ── ENTERTAINMENT ────────────────────────────────────── */
+  .ent-row { display: flex; align-items: center; gap: 12px; }
+  .ent-ctrls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .sp-now { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-bottom: 1px; }
+  .sp-track {
+    font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--fg);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sp-track.is-idle { color: var(--fg-dim); font-weight: 400; font-size: 10px; letter-spacing: 1px; }
+  .sp-artist {
+    font-size: 9.5px; letter-spacing: .8px; color: var(--fg-dim);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .media-bar { display: flex; align-items: center; gap: 7px; }
+  .m-btn {
+    background: transparent; border: 1px solid var(--line); color: var(--fg);
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 11px;
+    display: flex; align-items: center; justify-content: center; transition: border-color .15s, opacity .15s, transform .15s;
+  }
+  .m-btn:hover { border-color: var(--fg); background: transparent; }
+  .m-btn.play {
+    width: 38px; height: 38px; background: transparent;
+    border: 1px solid var(--accent); color: var(--accent);
+  }
+  .m-btn.play:hover {
+    background: var(--accent); color: var(--on-accent); border-color: var(--accent);
+    box-shadow: 0 0 14px var(--accent-mid);
+  }
+  .m-btn.play.playing { box-shadow: 0 0 12px var(--accent-mid); }
+  .vol-grp { display: flex; gap: 6px; }
+  .vol-btn {
+    flex: 1; background: transparent; border: 1px solid var(--line); color: var(--fg);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+    transition: border-color .15s, opacity .15s, transform .15s;
+  }
+  .vol-btn:hover { border-color: var(--fg); background: transparent; }
+
+  /* ── LOG & COMMAND BAR & CONFIRM ──────────────────────── */
+  .log-card { flex: 1 1 104px; min-height: 100px; }
+  #live-view .link-btn {
+    padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; font-size: 9px; opacity: 1; text-decoration: none; transition: border-color .15s, opacity .15s;
+  }
+  #live-view .link-btn:hover {
+    border-color: var(--fg); background: transparent; text-decoration: none;
+  }
+  .log-actions { display: flex; gap: 6px; align-items: center; }
+  .chat-search-bar {
+    display: none; align-items: center; gap: 6px; margin-bottom: 7px; flex-shrink: 0;
+  }
+  .chat-search-bar.open { display: flex; }
+  .chat-search-bar input {
+    flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 9px; color: var(--fg); font-family: var(--mono); font-size: 10.5px; outline: none;
+  }
+  .chat-search-bar input:focus { border-color: var(--border-hi); }
+  .confirm-banner {
+    margin-bottom: 7px; padding: 7px 9px; border-radius: 9px;
+    border: 1px solid var(--border-hi); background: var(--bg);
+    display: flex; flex-direction: column; gap: 5px; flex-shrink: 0;
+  }
+  .confirm-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .confirm-msg {
+    font-size: 10px; color: var(--fg); letter-spacing: .5px; flex: 1; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .confirm-msg .warn-ico { animation: warnBlink 1s steps(1, end) infinite; margin-left: 0; margin-right: 5px; }
+  .confirm-actions { display: flex; gap: 5px; flex-shrink: 0; }
+  .confirm-btn {
+    font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 8px; border-radius: 6px; cursor: pointer; transition: opacity .15s, border-color .15s;
+  }
+  .confirm-btn.cancel { background: var(--fg); color: var(--bg); border: 1px solid var(--fg); font-weight: 700; }
+  .confirm-btn.cancel:hover { opacity: 0.85; }
+  .confirm-btn.allow { background: transparent; color: var(--fg-dim); border: 1px solid var(--line); }
+  .confirm-btn.allow:hover { border-color: var(--fg); color: var(--fg); }
+  .confirm-track { width: 100%; height: 2px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .confirm-fill { height: 100%; width: 100%; background: var(--fg); transition: width 60ms linear; }
+  .chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 4px; min-height: 0; }
+  .chat::-webkit-scrollbar, .setup-scroll::-webkit-scrollbar, .todo-list::-webkit-scrollbar, .routine-list::-webkit-scrollbar, .drawer-textarea::-webkit-scrollbar { width: 4px; }
+  .chat::-webkit-scrollbar-thumb, .setup-scroll::-webkit-scrollbar-thumb, .todo-list::-webkit-scrollbar-thumb, .routine-list::-webkit-scrollbar-thumb, .drawer-textarea::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+  .cmd-bar {
+    display: flex; align-items: center; gap: 7px; margin-top: 7px; padding-top: 7px;
+    border-top: 1px solid var(--border); flex-shrink: 0;
+  }
+  .cmd-prompt { font-size: 11px; color: var(--fg-dim); font-weight: 700; letter-spacing: 0.5px; }
+  .cmd-bar input {
+    flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; color: var(--fg); font-family: var(--mono); font-size: 11px; outline: none;
+  }
+  .cmd-bar input:focus { border-color: var(--border-hi); }
+  .cmd-send {
+    background: transparent; border: 1px solid var(--line); color: var(--fg);
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 6px 10px; border-radius: 8px; cursor: pointer; transition: border-color .15s;
+  }
+  .cmd-send:hover { border-color: var(--fg); }
+
+  /* ── SLIDE-OVER DRAWER (KARAKTER / HAFIZA / TODOS) ───── */
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 40; background: var(--shadow-drop);
+    opacity: 0; pointer-events: none; transition: opacity 200ms ease;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 12px; bottom: 12px; right: 12px; width: min(440px, 92vw); z-index: 50;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px;
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow:
+      inset 0 1px 0 var(--shadow-hi),
+      inset 0 -1px 0 var(--shadow-lo),
+      0 12px 32px var(--shadow-drop);
+    transform: translateX(calc(100% + 24px)); transition: transform 200ms ease;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .drawer-title { font-size: 10.5px; letter-spacing: 1.8px; color: var(--fg-dim); text-transform: uppercase; }
+  .drawer-head-btns { display: flex; gap: 6px; align-items: center; }
+  .drawer-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .drawer-tab {
+    background: transparent; border: 1px solid var(--line); color: var(--fg-dim);
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.9px; text-transform: uppercase;
+    padding: 7px 4px; border-radius: 8px; cursor: pointer; transition: all .15s;
+  }
+  .drawer-tab:hover { border-color: var(--fg); color: var(--fg); }
+  .drawer-tab.active { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+  .drawer-pane { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 9px; }
+  .drawer-pane.active { display: flex; }
+  .drawer-textarea {
+    flex: 1; min-height: 0; width: 100%; resize: none;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; color: var(--fg); font-family: var(--mono); font-size: 11.5px; line-height: 1.55; outline: none;
+  }
+  .drawer-textarea:focus { border-color: var(--border-hi); }
+  .drawer-quick { display: flex; gap: 7px; }
+  .drawer-quick input {
+    flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; color: var(--fg); font-family: var(--mono); font-size: 11px; outline: none;
+  }
+  .drawer-quick input:focus { border-color: var(--border-hi); }
+  .drawer-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .drawer-status { font-size: 10px; color: var(--fg-dim); }
+  .drawer-save {
+    background: var(--fg); color: var(--bg); border: 1px solid var(--fg); border-radius: 8px;
+    padding: 7px 14px; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 1.4px; text-transform: uppercase; cursor: pointer;
+  }
+  .drawer-save:hover { opacity: 0.86; }
+  .todo-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 3px; }
+  .todo-empty { font-size: 11px; color: var(--fg-dim); text-align: center; padding: 26px 10px; border: 1px dashed var(--border); border-radius: 10px; }
+  .todo-item {
+    display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 9px; font-size: 11.5px;
+  }
+  .todo-item input[type="checkbox"] { accent-color: var(--fg); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+  .todo-txt { flex: 1; min-width: 0; word-break: break-word; color: var(--fg); }
+  .todo-item.is-done .todo-txt { text-decoration: line-through; color: var(--fg-dim); }
+  .todo-del {
+    background: transparent; border: 1px solid transparent; color: var(--fg-dim);
+    font-family: var(--mono); font-size: 11px; width: 24px; height: 24px; border-radius: 6px; cursor: pointer;
+  }
+  .todo-del:hover { border-color: var(--line); color: var(--fg); }
+  .routine-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 3px; }
+  .routine-card {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 11px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    transition: border-color .15s;
+  }
+  .routine-card:hover { border-color: var(--border-hi); }
+  .routine-info { flex: 1; min-width: 0; }
+  .routine-name { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: var(--fg); text-transform: uppercase; }
+  .routine-desc { font-size: 9.5px; color: var(--fg-dim); margin-top: 2px; line-height: 1.4; }
+  .msg { max-width: 88%; padding: 8px 12px; border-radius: 11px; font-size: 12px; line-height: 1.5; border: 1px solid var(--border); }
+  .msg.user { align-self: flex-end; background: var(--msg-user-bg); border-color: var(--border-strong); }
+  .msg.bot { align-self: flex-start; background: var(--msg-bot-bg); border-left: 2px solid var(--fg); }
+  .msg-who { font-size: 8.5px; letter-spacing: 1.6px; text-transform: uppercase; margin-bottom: 3px; color: var(--fg-dim); }
+  .msg.bot .msg-who { color: var(--fg); }
+  .chip {
+    align-self: center; font-size: 9.5px; letter-spacing: .8px; padding: 3px 10px; border-radius: 99px;
+    border: 1px solid var(--border); color: var(--fg-dim); max-width: 94%; text-align: center;
+  }
+  .chip.tool { color: var(--fg); border-color: var(--line); }
+  .chip.error { color: var(--fg); border: 1px dashed var(--fg-dim); }
+
+  .footer {
+    display: flex; justify-content: space-between; font-size: 9.5px; letter-spacing: 1.6px;
+    color: var(--fg-dim); text-transform: uppercase;
+  }
+  .cursor::after { content: '_'; animation: pulse 1s steps(1) infinite; }
+
+  /* ── SETUP VIEW ───────────────────────────────────────── */
+  .setup-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    max-width: 760px; width: 100%; margin: 0 auto; flex-shrink: 0;
+  }
+  .setup-tab {
+    background: var(--surface); border: 1px solid var(--border-strong); color: var(--fg-dim);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
+    padding: 8px 6px; border-radius: 9px; cursor: pointer; transition: all .15s;
+  }
+  .setup-tab:hover { border-color: var(--fg); color: var(--fg); }
+  .setup-tab.active { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+  .setup-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+    gap: 12px; padding: 2px 6px 10px 0; max-width: 760px; width: 100%; margin: 0 auto;
+  }
+  .setup-scroll > .card { flex: 0 0 auto; overflow: visible; }
+  .setup-scroll > .card.is-hidden { display: none; }
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .field-label { font-size: 11.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .badge { font-size: 9px; padding: 2px 7px; border-radius: 6px; margin-left: 6px; border: 1px solid var(--border); color: var(--fg-dim); }
+  .badge.req, .badge.ok { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+  .link-btn { background: none; border: none; color: var(--fg); font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; cursor: pointer; opacity: .7; }
+  .link-btn:hover { opacity: 1; text-decoration: underline; }
+  .hint { font-size: 10px; color: var(--fg-dim); margin-bottom: 6px; }
+  .inp-row { display: flex; gap: 8px; }
+  .inp-row input, .inp-row select {
+    flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; color: var(--fg); font-family: var(--mono); font-size: 12px; outline: none;
+  }
+  .inp-row select option { background: var(--surface); color: var(--fg); }
+  .inp-row input:focus, .inp-row select:focus { border-color: var(--border-hi); }
+  .inp-row select:disabled { opacity: 0.45; cursor: not-allowed; }
+  .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .field-grid .field { margin-bottom: 0; min-width: 0; }
+  .voice-row { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+  .v-pill {
+    background: var(--bg); border: 1px solid var(--border); color: var(--fg-dim); font-family: var(--mono);
+    font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; padding: 6px 13px; border-radius: 99px; cursor: pointer;
+  }
+  .v-pill.active { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+  .toggles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .t-item {
+    display: flex; justify-content: space-between; align-items: center; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 10.5px; cursor: pointer;
+  }
+  .t-item.is-wide { grid-column: span 2; }
+  .t-item input { accent-color: var(--fg); width: 15px; height: 15px; cursor: pointer; }
+  .test-box {
+    margin-top: 12px; padding: 11px 12px; border-radius: 11px;
+    background: var(--bg); border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .vad-slider { width: 100%; accent-color: var(--fg); cursor: pointer; }
+  .mic-meter-row { display: flex; align-items: center; gap: 10px; }
+  .mic-meter {
+    position: relative; flex: 1; height: 10px; border-radius: 99px;
+    background: var(--surface); border: 1px solid var(--border); overflow: hidden;
+  }
+  .mic-fill { height: 100%; width: 0%; background: var(--fg); transition: width 70ms linear; }
+  .mic-thresh {
+    position: absolute; top: -1px; bottom: -1px; width: 2px; background: var(--fg-dim);
+  }
+  .mic-state { font-size: 9.5px; color: var(--fg-dim); min-width: 96px; text-align: right; letter-spacing: .6px; }
+  .test-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .test-actions .pill-btn.is-active { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+  .test-res { font-size: 10.5px; color: var(--fg-dim); min-height: 15px; line-height: 1.45; }
+  .test-res.is-ok { color: var(--fg); font-weight: 700; }
+  .setup-msg { font-size: 11px; min-height: 16px; color: var(--fg); max-width: 760px; width: 100%; margin: 0 auto; }
+  .primary-btn {
+    max-width: 760px; width: 100%; margin: 0 auto; padding: 13px; border: none; border-radius: 12px;
+    background: var(--fg); color: var(--bg); font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+    letter-spacing: 2.4px; text-transform: uppercase; cursor: pointer; transition: opacity .15s;
+    flex-shrink: 0;
+  }
+  .primary-btn:hover { opacity: 0.86; }
+
+  /* ── MINI FLOATING ROBOT WIDGET (#mini) ───────────────── */
+  #mini-shell { display: none; }
+  html.is-mini-root body,
+  body.is-mini { overflow: hidden; background: var(--surface); background-image: none; }
+  html.is-mini-root .view,
+  body.is-mini .view { display: none !important; }
+  body.is-mini #mini-shell {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    overflow: hidden; cursor: grab;
+    box-shadow:
+      inset 0 1px 0 var(--shadow-hi),
+      inset 0 -1px 0 var(--shadow-lo);
+  }
+  body.is-mini #mini-shell:active { cursor: grabbing; }
+  body.is-mini #mini-shell::after {
+    content: ''; position: absolute; inset: 5px; pointer-events: none; z-index: 6;
+    background:
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 0 / 8px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 0 / 1.5px 8px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 0 / 8px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 0 / 1.5px 8px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 100% / 8px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 100% / 1.5px 8px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 100% / 8px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 100% / 1.5px 8px no-repeat;
+  }
+  body.is-mini #mini-face-slot {
+    display: flex; align-items: center; justify-content: center;
+    width: 124px; height: 124px; pointer-events: none;
+  }
+  body.is-mini #mini-face-slot #face.robot-stage {
+    width: 120px; height: 120px; min-width: 0; max-width: none;
+  }
+  .mini-top-left {
+    position: absolute; top: 9px; left: 10px; z-index: 7;
+    display: flex; align-items: center; gap: 5px; pointer-events: none;
+  }
+  .mini-top-left .live-dot.AWAKE,
+  .mini-top-left .live-dot.SPEAKING { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+  .mini-mode-pill {
+    display: none; font-size: 7.5px; font-weight: 700; letter-spacing: 0.8px;
+    padding: 1px 4px; border-radius: 4px; background: var(--fg); color: var(--bg);
+    text-transform: uppercase;
+  }
+  .mini-mode-pill.is-on { display: inline-block; }
+  .mini-expand-btn {
+    position: absolute; top: 7px; right: 7px; z-index: 8;
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--border-strong); color: var(--fg);
+    font-family: var(--mono); font-size: 11px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; opacity: 0.45; transition: opacity .15s, border-color .15s;
+  }
+  body.is-mini #mini-shell:hover .mini-expand-btn,
+  .mini-expand-btn:hover { opacity: 1; border-color: var(--fg); }
+  .mini-state-txt {
+    position: absolute; bottom: 7px; left: 0; right: 0; z-index: 7;
+    text-align: center; font-size: 8px; letter-spacing: 1.4px;
+    color: var(--fg-dim); text-transform: uppercase; pointer-events: none;
+    transition: opacity .15s;
+  }
+  body.is-mini #mini-shell:hover .mini-state-txt,
+  body.is-mini #mini-shell:focus-within .mini-state-txt { opacity: 0; }
+  .mini-dock {
+    position: absolute; bottom: 7px; left: 0; right: 0; z-index: 9;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    opacity: 0; pointer-events: none; transform: translateY(3px);
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  body.is-mini #mini-shell:hover .mini-dock,
+  body.is-mini #mini-shell:focus-within .mini-dock {
+    opacity: 1; pointer-events: auto; transform: translateY(0);
+  }
+  .mini-btn {
+    height: 22px; min-width: 28px; padding: 0 7px; border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--border-strong); color: var(--fg);
+    font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: border-color .15s, background .15s, color .15s;
+  }
+  .mini-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .mini-btn:hover { border-color: var(--fg); background: var(--hover-bg); }
+  .mini-btn.is-on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+</style>
+<script>
+  (() => {
+    const isMini = window.location.hash === '#mini' || new URLSearchParams(window.location.search).get('mini') === '1';
+    if (isMini) document.documentElement.classList.add('is-mini-root');
+    let saved = null;
+    try { saved = localStorage.getItem('vince_theme'); } catch (_) {}
+    const sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = (saved === 'light' || saved === 'dark') ? saved : sys;
+    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('theme-ready')));
+  })();
+</script>
+</head>
+<body>
+
+<!-- ══ KURULUM ══════════════════════════════════════════════════════ -->
+<section class="view" id="setup-view">
+  <div class="header" style="max-width:760px;width:100%;margin:0 auto;">
+    <div>
+      <div class="brand-title">VINCE</div>
+      <div class="brand-sub"><span class="live-dot AWAKE"></span> SYSTEM SETUP / API CONFIGURATION</div>
+    </div>
+    <div class="hdr-actions">
+      <button type="button" class="pill-btn" id="btn-setup-back" onclick="cancelSettings()" style="display:none">← GERİ</button>
+      <button class="pill-btn theme-btn" onclick="toggleTheme()" title="Tema değiştir" aria-label="Tema değiştir">
+        <svg class="theme-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="setup-tabs" role="tablist" aria-label="Ayar kategorileri">
+    <button type="button" class="setup-tab" data-setup-tab="api" onclick="switchSetupTab('api')">01 API</button>
+    <button type="button" class="setup-tab" data-setup-tab="modules" onclick="switchSetupTab('modules')">02 MODÜLLER</button>
+    <button type="button" class="setup-tab" data-setup-tab="hardware" onclick="switchSetupTab('hardware')">03 DONANIM &amp; TEST</button>
+    <button type="button" class="setup-tab active" data-setup-tab="all" onclick="switchSetupTab('all')">TÜMÜ</button>
+  </div>
+
+  <div class="setup-scroll">
+    <div class="card" data-setup-pane="api">
+      <div class="card-num"><span>01 API CREDENTIALS</span><span class="card-tag">LOCAL .ENV</span></div>
+      <div class="field">
+        <div class="field-top">
+          <div class="field-label">GEMINI API KEY <span class="badge req">ZORUNLU</span></div>
+          <button class="link-btn" onclick="openUrl('https://aistudio.google.com/apikey')">ANAHTAR AL ↗</button>
+        </div>
+        <div class="hint">Sesten sese ana zeka — Google AI Studio'dan ücretsiz alabilirsin.</div>
+        <div class="inp-row">
+          <input type="password" id="gemini_key" placeholder="AIza... / AQ..." autocomplete="off" />
+          <button class="pill-btn" onclick="toggleMask('gemini_key')">GÖSTER</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-top">
+          <div class="field-label">SPOTIFY CLIENT ID <span class="badge" id="sp-badge">OPSİYONEL</span></div>
+          <button class="link-btn" onclick="openUrl('https://developer.spotify.com/dashboard')">DASHBOARD ↗</button>
+        </div>
+        <div class="hint">Spotify oynatma ve Spotify ses kontrolü (Redirect URI: http://127.0.0.1:8888/callback)</div>
+        <div class="inp-row">
+          <input type="text" id="spotify_id" placeholder="32 karakterlik Client ID" autocomplete="off" />
+          <button class="pill-btn" onclick="spotifyLogin()">SPOTIFY BAĞLA</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-top"><div class="field-label">EVREN API KEY <span class="badge">OPSİYONEL</span></div></div>
+        <div class="hint">Uyku modunda hızlı Türkçe ses tanıma — boşsa Gemini Flash otomatik çalışır.</div>
+        <div class="inp-row">
+          <input type="password" id="evren_key" placeholder="Opsiyonel EVREN anahtarı" autocomplete="off" />
+          <button class="pill-btn" onclick="toggleMask('evren_key')">GÖSTER</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" data-setup-pane="modules">
+      <div class="card-num"><span>02 VOICE &amp; MODULES</span><span class="card-tag">CONFIG.YAML</span></div>
+      <div class="voice-row">
+        <button class="v-pill" data-voice="Puck">Puck</button>
+        <button class="v-pill" data-voice="Charon">Charon</button>
+        <button class="v-pill" data-voice="Kore">Kore</button>
+        <button class="v-pill" data-voice="Fenrir">Fenrir</button>
+        <button class="v-pill" data-voice="Aoede">Aoede</button>
+      </div>
+      <div class="hint" id="voice-desc" style="margin-top:-4px;margin-bottom:12px;"></div>
+      <div class="field">
+        <div class="field-top"><label class="field-label" for="opt_wake_word">UYANDIRMA KELİMESİ (WAKE WORD) <span class="badge">VARSAYILAN: VINCE</span></label></div>
+        <div class="hint">Uyku modundan çıkmak için asistanın dinleyeceği ana uyandırma kelimesi.</div>
+        <div class="inp-row">
+          <input type="text" id="opt_wake_word" placeholder="vince" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-top"><label class="field-label" for="opt_wake_variants">SES TANIMA VARYANTLARI <span class="badge">VİRGÜLLE</span></label></div>
+        <div class="hint">Ses tanıma "Vince" kelimesini farklı duyarsa kabul edilecek alternatif yazılışlar.</div>
+        <div class="inp-row">
+          <input type="text" id="opt_wake_variants" placeholder="vince, vins, wince" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-top"><label class="field-label" for="opt_hotkey">GLOBAL UYANDIRMA KISAYOLU</label></div>
+        <div class="hint">Başka bir programdayken Vince'i anında uyandırmak veya uyutmak için sistem kısayolu.</div>
+        <div class="inp-row">
+          <select id="opt_hotkey">
+            <option value="Ctrl+Shift+V">Ctrl+Shift+V (Varsayılan)</option>
+            <option value="Ctrl+Alt+V">Ctrl+Alt+V</option>
+            <option value="Alt+Shift+V">Alt+Shift+V</option>
+            <option value="Ctrl+Shift+Space">Ctrl+Shift+Space</option>
+            <option value="F9">F9</option>
+            <option value="">Kapalı</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <div class="field-top"><label class="field-label" for="opt_work_voice">ÇALIŞMA MODU SESİ <span class="badge">PROFESYONEL</span></label></div>
+          <div class="hint">Çalışma modunda kullanılacak ses tonu.</div>
+          <div class="inp-row">
+            <select id="opt_work_voice">
+              <option value="Fenrir">Fenrir (Varsayılan — Derin)</option>
+              <option value="Charon">Charon (Sakin, Dengeli)</option>
+              <option value="Puck">Puck (Samimi, Enerjik)</option>
+              <option value="Kore">Kore (Net, Sıcak)</option>
+              <option value="Aoede">Aoede (Yumuşak, Akıcı)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top"><label class="field-label" for="opt_break_min">MOLA HATIRLATMA (DK)</label></div>
+          <div class="hint">Kesintisiz çalışma bu dakikayı aşınca mola önerir.</div>
+          <div class="inp-row">
+            <input type="text" id="opt_break_min" inputmode="numeric" placeholder="50" autocomplete="off" />
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-top"><label class="field-label" for="opt_snap_apps">ÇALIŞMA MODU UYGULAMALARI <span class="badge">VİRGÜLLE</span></label></div>
+        <div class="hint">Çalışma modunda sırayla açılacak uygulamalar.</div>
+        <div class="inp-row">
+          <input type="text" id="opt_snap_apps" placeholder="spotify, antigravity, firefox" autocomplete="off" />
+        </div>
+      </div>
+      <div class="toggles">
+        <label class="t-item"><span>UYKU MODU (0 KREDİ)</span><input type="checkbox" id="opt_sleep" checked /></label>
+        <label class="t-item"><span>KULAKLIK / ARAYA GİR</span><input type="checkbox" id="opt_barge" /></label>
+        <label class="t-item"><span>CANLI KAMERA</span><input type="checkbox" id="opt_cam" /></label>
+        <label class="t-item"><span>KAPATINCA TEPSİYE KÜÇÜLT</span><input type="checkbox" id="opt_tray" checked /></label>
+        <label class="t-item is-wide"><span>ALT'A ALINCA SAĞ ALTTA MİNİ ROBOT (ÜSTTE KAL)</span><input type="checkbox" id="opt_mini_widget" checked /></label>
+        <label class="t-item is-wide"><span>KRİTİK KOMUT ONAYI (5 SN GERİ SAYIMLI İPTAL)</span><input type="checkbox" id="opt_confirm" checked /></label>
+        <label class="t-item is-wide"><span>ÇİFT ALKIŞ (ÇALIŞMA MODU) &amp; PARMAK ŞIKLATMA</span><input type="checkbox" id="opt_gestures" checked /></label>
+        <label class="t-item is-wide"><span>SES EFEKTLERİ (UYANMA / ÇALIŞMA MODU / ŞIKLATMA SFX)</span><input type="checkbox" id="opt_sfx" checked /></label>
+        <label class="t-item is-wide"><span>PROAKTİF ODAK &amp; SAĞLIK ASİSTANI (MOLA / PİL / RAM)</span><input type="checkbox" id="opt_wellness" checked /></label>
+        <label class="t-item is-wide"><span>WINDOWS İLE OTOMATİK BAŞLAT</span><input type="checkbox" id="opt_autostart" /></label>
+        <label class="t-item is-wide"><span>OTOMATİK BAŞLANGIÇTA MİNİ MODDA BAŞLA</span><input type="checkbox" id="opt_start_minimized" /></label>
+      </div>
+    </div>
+
+    <div class="card" data-setup-pane="hardware">
+      <div class="card-num"><span>03 AUDIO &amp; HARDWARE</span><button class="link-btn" onclick="refreshSetupDevices()">CİHAZLARI TARA ↻</button></div>
+      <div class="field-grid">
+        <div class="field">
+          <div class="field-top"><label class="field-label" for="opt_input_dev">MİKROFON GİRİŞİ</label></div>
+          <div class="hint">Boş bırakılırsa Windows varsayılan mikrofonu kullanılır.</div>
+          <div class="inp-row">
+            <select id="opt_input_dev" onchange="onInputDeviceChange()"><option value="">Sistem Varsayılanı</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top"><label class="field-label" for="opt_output_dev">HOPARLÖR ÇIKIŞI</label></div>
+          <div class="hint">Vince ses yanıtlarının çıkacağı hoparlör/kulaklık.</div>
+          <div class="inp-row">
+            <select id="opt_output_dev"><option value="">Sistem Varsayılanı</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <div class="field-top"><label class="field-label" for="opt_robot_mode">ROBOT DONANIMI</label></div>
+          <div class="hint">Fiziksel Arduino/ESP32 yoksa Mock modunda kalmalıdır.</div>
+          <div class="inp-row">
+            <select id="opt_robot_mode" onchange="syncRobotFields()">
+              <option value="mock">MOCK (SİMÜLASYON)</option>
+              <option value="serial">SERIAL (ARDUINO / ESP32)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top"><label class="field-label" for="opt_robot_port">SERİ PORT (COM)</label></div>
+          <div class="hint" id="robot-conn-hint">Bağlı COM portları otomatik listelenir.</div>
+          <div class="inp-row">
+            <select id="opt_robot_port"><option value="COM3">COM3</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="field" id="robot-baud-field">
+        <div class="field-top"><label class="field-label" for="opt_robot_baud">SERİ PORT BAUD HIZI</label></div>
+        <div class="inp-row">
+          <select id="opt_robot_baud">
+            <option value="115200">115200</option>
+            <option value="57600">57600</option>
+            <option value="38400">38400</option>
+            <option value="9600">9600</option>
+          </select>
+        </div>
+      </div>
+      <div class="test-box">
+        <div class="field-top">
+          <div class="field-label">MİKROFON EŞİĞİ &amp; WAKE WORD TESTİ</div>
+          <span class="badge">VAD: <span id="vad-val">0.015</span></span>
+        </div>
+        <div class="hint">Ortam gürültüsü çubuğunun eşiğin altında, sesinin eşiğin üzerinde kaldığından emin ol.</div>
+        <input type="range" class="vad-slider" id="opt_vad_thresh" min="0.005" max="0.080" step="0.001" value="0.015" oninput="syncVadSlider()" />
+        <div class="mic-meter-row">
+          <div class="mic-meter">
+            <div class="mic-fill" id="mic-fill"></div>
+            <div class="mic-thresh" id="mic-thresh"></div>
+          </div>
+          <span class="mic-state" id="mic-state">TEST KAPALI</span>
+        </div>
+        <div class="field-top" style="margin-top:4px;">
+          <div class="field-label">ALKIŞ / ŞIKLATMA HASSASİYETİ</div>
+          <span class="badge">SENS: <span id="gest-val">0.60</span></span>
+        </div>
+        <input type="range" class="vad-slider" id="opt_gesture_sens" min="0.20" max="0.95" step="0.05" value="0.60" oninput="syncGestureSlider()" />
+        <div class="test-res" id="gesture-test-res"></div>
+        <div class="test-actions">
+          <button type="button" class="pill-btn" id="btn-mic-test" onclick="toggleMicTest()">MİKROFONU TEST ET</button>
+          <button type="button" class="pill-btn" id="btn-wake-test" onclick="runWakeWordTest()">WAKE WORD TESTİ (3 SN)</button>
+        </div>
+        <div class="test-res" id="wake-test-res"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-msg" id="setup-msg"></div>
+  <button class="primary-btn" onclick="saveAndStart()">OKEY — KAYDET VE VINCE'İ BAŞLAT</button>
+</section>
+
+<!-- ══ CANLI PANEL ══════════════════════════════════════════════════ -->
+<section class="view" id="live-view">
+  <div class="header">
+    <div>
+      <div class="brand-title">VINCE</div>
+      <div class="brand-sub"><span class="live-dot STOPPED" id="hdr-dot" title="Sistem durduruldu" aria-label="Sistem durduruldu"></span></div>
+    </div>
+    <div class="hdr-actions">
+      <button class="pill-btn" onclick="openDrawer('karakter')">KARAKTER</button>
+      <button class="pill-btn" onclick="openDrawer('hafiza')">HAFIZA</button>
+      <button class="pill-btn" onclick="openSettings()">AYARLAR</button>
+      <button class="pill-btn theme-btn" id="btn-theme" onclick="toggleTheme()" title="Tema değiştir" aria-label="Tema değiştir">
+        <svg class="theme-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- SOL: SES SPEKTRUMU -->
+    <div class="col">
+      <div class="card hero" data-card="spectrum">
+        <div class="card-num"><span>01 VOICE SPECTRUM</span></div>
+        <div class="hero-stage">
+          <canvas id="terrain"></canvas>
+          <div class="hud tl">
+            <div>OUTPUT LEVEL</div>
+            <div class="big" id="hud-db">-∞</div>
+          </div>
+          <div class="hud tr">
+            <div>PEAK <span class="mid" id="hud-peak">—</span></div>
+          </div>
+          <div class="hud bl">
+            <div>MIC INPUT <span class="mid" id="hud-in">0%</span></div>
+          </div>
+        </div>
+        <div class="strip"><canvas id="strip"></canvas></div>
+      </div>
+    </div>
+
+    <!-- SAĞ: DURUM, MEDYA, KAYIT -->
+    <div class="col">
+      <div class="card card-primary is-active" data-card="agent">
+        <div class="card-num">
+          <span>02 AGENT STATUS · VOICE: <span id="m-voice">--</span></span>
+          <button class="hdr-meta-btn" onclick="openDrawer('todos')" title="Yapılacaklar listesini aç">TODOS: <span id="m-todos">--</span></button>
+        </div>
+        <div class="agent-row">
+          <div id="face" class="robot-stage state-standby" role="img" aria-label="Vince">
+            <div id="robot-rig">
+              <img id="robot-photo" src="icon_source.jpg" alt="Vince Butter Robot" draggable="false" onerror="handleRobotPhotoError(this)" />
+              <svg id="robot-fx" viewBox="0 0 100 100" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <clipPath id="lens-clip"><ellipse cx="40" cy="60.5" rx="20.5" ry="21.5" /></clipPath>
+                </defs>
+
+                <!-- Mekanik göz kapağı (STANDBY yarı-kapalı + göz kırpma + SLEEP kapalı) -->
+                <g clip-path="url(#lens-clip)">
+                  <g id="lens-lid-bot">
+                    <rect x="17" y="65" width="46" height="22" fill="var(--surface)" />
+                    <rect x="17" y="65" width="46" height="2.4" fill="var(--fg)" />
+                  </g>
+                  <g id="lens-lid-top">
+                    <rect x="17" y="34" width="46" height="22" fill="var(--surface)" />
+                    <rect x="17" y="54" width="46" height="2.8" fill="var(--fg)" />
+                  </g>
+                </g>
+
+                <!-- LISTENING: odak halkası ve köşe nişangahı -->
+                <g class="robot-layer fx-listening" fill="none" stroke="var(--fg)">
+                  <g class="lens-focus-ring" stroke-width="1.6">
+                    <circle cx="43.5" cy="61" r="14" stroke-dasharray="5 5" />
+                  </g>
+                  <path d="M 32 51 L 32 48 L 35 48 M 55 51 L 55 48 L 52 48 M 32 71 L 32 74 L 35 74 M 55 71 L 55 74 L 52 74" stroke-width="1.5" />
+                </g>
+
+                <!-- SPEAKING: ses senkron iris + eklem ağzı + ses dalgası -->
+                <g class="robot-layer fx-speaking">
+                  <circle id="robot-iris-ring" cx="43.5" cy="61" r="9" fill="none" stroke="var(--fg)" stroke-width="1.6" />
+                  <g id="robot-mouth-group">
+                    <rect id="robot-mouth-box" x="26" y="84" width="28" height="5" fill="var(--surface)" stroke="var(--fg)" stroke-width="2" />
+                    <rect id="rmb-0" x="29.4" y="85.5" width="2.4" height="2" fill="var(--fg)" />
+                    <rect id="rmb-1" x="34.1" y="85.5" width="2.4" height="2" fill="var(--fg)" />
+                    <rect id="rmb-2" x="38.8" y="85.5" width="2.4" height="2" fill="var(--fg)" />
+                    <rect id="rmb-3" x="43.5" y="85.5" width="2.4" height="2" fill="var(--fg)" />
+                    <rect id="rmb-4" x="48.2" y="85.5" width="2.4" height="2" fill="var(--fg)" />
+                  </g>
+                  <g id="robot-speak-waves" fill="none" stroke="var(--fg)" stroke-width="1.7" style="opacity:0">
+                    <path d="M 91 53 Q 95 58 91 63" />
+                    <path d="M 95 49 Q 100 58 95 67" />
+                  </g>
+                </g>
+
+                <!-- SLEEP: kapalı göz yayı -->
+                <g class="robot-layer fx-sleep" fill="none" stroke="var(--fg)" stroke-width="2.6">
+                  <path d="M 24 61 L 31 65 L 49 65 L 56 61" />
+                </g>
+              </svg>
+            </div>
+
+            <!-- Kafa dışında sabit kalan dış katmanlar (LISTENING halkası + SLEEP Zzz) -->
+            <svg id="robot-outer-fx" viewBox="0 0 100 100" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+              <g id="robot-listen-ring" fill="none" stroke="var(--fg)" stroke-width="1.3">
+                <circle cx="50" cy="52" r="46" stroke-dasharray="5 4" />
+                <line x1="0" y1="52" x2="4" y2="52" />
+                <line x1="1" y1="45" x2="5" y2="46" />
+                <line x1="1" y1="59" x2="5" y2="58" />
+                <line x1="100" y1="52" x2="96" y2="52" />
+                <line x1="99" y1="45" x2="95" y2="46" />
+                <line x1="99" y1="59" x2="95" y2="58" />
+              </g>
+              <g id="robot-zzz" class="robot-layer" fill="none" stroke="var(--fg)" stroke-width="1.8">
+                <g class="sleep-z z1"><path d="M 76 18 L 82 18 L 76 24 L 82 24" /></g>
+                <g class="sleep-z z2"><path d="M 83 11 L 90 11 L 83 17 L 90 17" /></g>
+                <g class="sleep-z z3"><path d="M 90 4 L 97 4 L 90 10 L 97 10" /></g>
+              </g>
+            </svg>
+          </div>
+          <div class="agent-txt">
+            <div class="agent-state" id="agent-state">STANDBY</div>
+            <div class="agent-meta" id="sys-info">Sistem okunuyor…</div>
+            <div class="hw-line" id="hw-line">
+              <span id="hw-status">HW: MOCK</span>
+              <span class="mode-tag" id="focus-badge" style="display:none" title="Kesintisiz çalışma süresi / mola eşiği">ODAK 0/50 DK</span>
+              <button class="hw-btn" id="btn-hw-reconnect" onclick="reconnectRobot()" style="display:none" title="Seri porta yeniden bağlan">↻ BAĞLAN</button>
+            </div>
+            <div class="hw-line" id="mode-line" style="display:none">
+              <span class="mode-tag" id="m-mode">ÇALIŞMA MODU</span>
+              <button type="button" class="hw-btn" id="btn-exit-work" onclick="exitWorkMode()" title="Çalışma modundan çıkıp normal Vince kişiliğine dön">ÇIK</button>
+            </div>
+          </div>
+        </div>
+        <div class="ctrl-grid">
+          <button class="ctrl-btn primary-action" id="btn-toggle" onclick="toggleRun()">▶ BAŞLAT</button>
+          <button class="ctrl-btn mic" id="btn-mic" onclick="toggleMic()">
+            <svg id="mic-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>
+            <span id="mic-txt">MİKROFON AÇIK</span>
+          </button>
+          <button class="ctrl-btn" id="btn-wake" onclick="wakeOrSleep()">☀ UYANDIR</button>
+        </div>
+      </div>
+
+      <div class="card card-support ent-card" data-card="entertainment">
+        <div class="card-num"><span>03 ENTERTAINMENT</span></div>
+        <div class="ent-row">
+          <canvas id="vinyl" width="84" height="84"></canvas>
+          <div class="ent-ctrls">
+            <div class="sp-now" id="sp-now">
+              <div class="sp-track is-idle" id="sp-track">ÇALAN PARÇA YOK</div>
+              <div class="sp-artist" id="sp-artist">Spotify bekleniyor</div>
+            </div>
+            <div class="media-bar">
+              <button class="m-btn" onclick="spCmd('prev')" title="Önceki">⏮</button>
+              <button class="m-btn play" id="btn-play" onclick="spCmd('play_pause')" title="Oynat / Duraklat">▶</button>
+              <button class="m-btn" onclick="spCmd('next')" title="Sonraki">⏭</button>
+            </div>
+            <div class="vol-grp">
+              <button class="vol-btn" onclick="spCmd('volume_down', 15)">SPOTIFY VOL −</button>
+              <button class="vol-btn" onclick="spCmd('volume_up', 15)">VOL +</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-support log-card" data-card="log">
+        <div class="card-num">
+          <span>04 CONVERSATION LOG</span>
+          <div class="log-actions">
+            <button type="button" class="link-btn" onclick="toggleChatSearch()">ARA</button>
+            <button type="button" class="link-btn" onclick="exportChatHistory()">DIŞA AKTAR</button>
+            <button type="button" class="link-btn" onclick="clearChat()">TEMİZLE</button>
+          </div>
+        </div>
+        <div class="chat-search-bar" id="chat-search-bar">
+          <input type="text" id="chat-search" placeholder="Sohbet geçmişinde ara…" autocomplete="off" oninput="filterChatHistory()" />
+          <button type="button" class="link-btn" onclick="toggleChatSearch(false)">✕</button>
+        </div>
+        <div class="confirm-banner" id="confirm-banner" style="display:none" role="alert">
+          <div class="confirm-top">
+            <span class="confirm-msg"><span class="warn-ico">!</span><span id="confirm-text">Onay bekleniyor…</span> (<span id="confirm-sec">5</span>s)</span>
+            <div class="confirm-actions">
+              <button type="button" class="confirm-btn cancel" onclick="resolveConfirm(false)">İPTAL ET</button>
+              <button type="button" class="confirm-btn allow" onclick="resolveConfirm(true)">ONAYLA</button>
+            </div>
+          </div>
+          <div class="confirm-track"><div class="confirm-fill" id="confirm-fill"></div></div>
+        </div>
+        <div class="chat" id="chat"></div>
+        <form class="cmd-bar" id="cmd-form" onsubmit="sendTextCmd(event); return false;">
+          <span class="cmd-prompt">&gt;_</span>
+          <input type="text" id="cmd-input" placeholder="Vince'e yazılı komut yaz… (Enter)" autocomplete="off" />
+          <button type="submit" class="cmd-send" id="btn-cmd-send" title="Komutu gönder">GÖNDER</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="cursor">RATIO ET FERRUM • FECIT EFE S. HEKIM </span>
+    <span id="footer-wake">WAKE: VINCE · VINS · WINCE · UYAN · İŞİMİZ VAR</span>
+  </div>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="side-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <span class="drawer-title">WORKSPACE DRAWER</span>
+      <div class="drawer-head-btns">
+        <button type="button" class="link-btn" id="drawer-ext-btn" onclick="openCurrentInNotepad()">NOTEPAD ↗</button>
+        <button type="button" class="link-btn" onclick="closeDrawer()">KAPAT ✕</button>
+      </div>
+    </div>
+    <div class="drawer-tabs">
+      <button type="button" class="drawer-tab" data-tab="karakter" onclick="switchDrawerTab('karakter')">KARAKTER</button>
+      <button type="button" class="drawer-tab" data-tab="hafiza" onclick="switchDrawerTab('hafiza')">HAFIZA</button>
+      <button type="button" class="drawer-tab" data-tab="todos" onclick="switchDrawerTab('todos')">TODOS</button>
+      <button type="button" class="drawer-tab" data-tab="rutinler" onclick="switchDrawerTab('rutinler')">RUTİNLER</button>
+    </div>
+
+    <div class="drawer-pane" id="pane-karakter">
+      <div class="hint">Vince'in kişilik tanımı (karakter.txt). Kaydedilen değişiklikler bir sonraki uyanmada uygulanır.</div>
+      <textarea class="drawer-textarea" id="ed-karakter" spellcheck="false"></textarea>
+      <div class="drawer-foot">
+        <span class="drawer-status" id="drawer-msg-karakter"></span>
+        <button type="button" class="drawer-save" onclick="saveDrawerFile('karakter')">KAYDET</button>
+      </div>
+    </div>
+
+    <div class="drawer-pane" id="pane-hafiza">
+      <div class="drawer-quick">
+        <input type="text" id="quick-mem" placeholder="Hızlı kalıcı not ekle… (Enter)" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddMemory();}" />
+        <button type="button" class="pill-btn" onclick="quickAddMemory()">+ EKLE</button>
+      </div>
+      <textarea class="drawer-textarea" id="ed-hafiza" spellcheck="false"></textarea>
+      <div class="drawer-foot">
+        <span class="drawer-status" id="drawer-msg-hafiza"></span>
+        <button type="button" class="drawer-save" onclick="saveDrawerFile('hafiza')">KAYDET</button>
+      </div>
+    </div>
+
+    <div class="drawer-pane" id="pane-todos">
+      <div class="drawer-quick">
+        <input type="text" id="quick-todo" placeholder="Yeni yapılacak görev ekle… (Enter)" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoFromDrawer();}" />
+        <button type="button" class="pill-btn" onclick="addTodoFromDrawer()">+ EKLE</button>
+      </div>
+      <div class="todo-list" id="todo-list"></div>
+      <div class="drawer-foot">
+        <span class="drawer-status" id="todo-summary">0 bekliyor</span>
+        <button type="button" class="link-btn" onclick="clearDoneTodos()">TAMAMLANANLARI SİL</button>
+      </div>
+    </div>
+
+    <div class="drawer-pane" id="pane-rutinler">
+      <div class="hint">Tek tıkla makro çalıştır veya pencereleri çalışma düzenine yerleştir.</div>
+      <div class="routine-list" id="routine-list"></div>
+      <div class="drawer-foot">
+        <button type="button" class="pill-btn" onclick="arrangeWorkspace('work')">WORK 65/35</button>
+        <button type="button" class="pill-btn" onclick="arrangeWorkspace('split')">SPLIT 50/50</button>
+      </div>
+    </div>
+  </aside>
+</section>
+
+<!-- ══ MİNİ PENCERE (ALT'A ALINCA SAĞ ALTTA ÜSTTE KALAN KARE) ════════ -->
+<div id="mini-shell" class="pywebview-drag-region" ondblclick="restoreFromMini()" title="Çift tıkla: VINCE'i büyüt">
+  <div class="mini-top-left">
+    <span class="live-dot STOPPED" id="mini-dot"></span>
+    <span class="mini-mode-pill" id="mini-mode-pill">ÇALIŞMA</span>
+  </div>
+  <button type="button" class="mini-expand-btn" id="mini-expand-btn" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); restoreFromMini()" title="VINCE penceresini büyüt">↗</button>
+  <div id="mini-face-slot"></div>
+  <div class="mini-state-txt" id="mini-state-txt">STANDBY</div>
+  <div class="mini-dock" onmousedown="event.stopPropagation()" ondblclick="event.stopPropagation()">
+    <button type="button" class="mini-btn" id="mini-btn-wake" onclick="miniWakeOrStart()" title="Başlat / Uyandır / Uyut">▶</button>
+    <button type="button" class="mini-btn" id="mini-btn-mic" onclick="miniToggleMic()" title="Mikrofonu Aç/Kapat">
+      <svg id="mini-mic-icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+    </button>
+    <button type="button" class="mini-btn" id="mini-btn-work" onclick="miniToggleWork()" title="Çalışma Modu">ÇM</button>
+  </div>
+</div>
+
+<script>
+  const IS_MINI = window.location.hash === '#mini' || new URLSearchParams(window.location.search).get('mini') === '1';
+  const THEME_STORAGE_KEY = 'vince_theme';
+  const SUN_ICO = '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/>';
+  const MOON_ICO = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+  let selectedVoice = 'Puck';
+  let currentState = 'STOPPED';
+  let isMuted = false;
+  let isMusicPlaying = false;
+  let vinylDirty = true;
+  let lastVinylKey = '';
+
+  const BANDS = 48;
+  let bands = new Array(BANDS).fill(0);
+  let outLvl = 0, inLvl = 0;
+
+  /* ── Tema yönetimi ─────────────────────────────────── */
+  function getSavedTheme() {
+    try {
+      const v = localStorage.getItem(THEME_STORAGE_KEY);
+      return (v === 'light' || v === 'dark') ? v : null;
+    } catch (_) { return null; }
+  }
+  function getSystemTheme() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  function updateThemeButtons(theme) {
+    const isLight = theme === 'light';
+    const label = isLight ? 'Koyu temaya geç' : 'Açık temaya geç';
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      const svg = btn.querySelector('.theme-ico');
+      if (svg) svg.innerHTML = isLight ? MOON_ICO : SUN_ICO;
+    });
+  }
+  function applyTheme(theme, persist = false) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    updateThemeButtons(t);
+    vinylDirty = true;
+    if (persist) {
+      try { localStorage.setItem(THEME_STORAGE_KEY, t); } catch (_) {}
+      try { window.pywebview?.api?.set_theme?.(t); } catch (_) {}
+    }
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    applyTheme(cur === 'light' ? 'dark' : 'light', true);
+  }
+  (() => {
+    const sysMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    if (!sysMedia) return;
+    const onSysChange = (e) => {
+      if (!getSavedTheme()) applyTheme(e.matches ? 'light' : 'dark', false);
+    };
+    if (sysMedia.addEventListener) sysMedia.addEventListener('change', onSysChange);
+    else if (sysMedia.addListener) sysMedia.addListener(onSysChange);
+  })();
+
+  function parseCssColor(raw) {
+    const s = String(raw || '').trim();
+    if (s.startsWith('#')) {
+      const hex = s.slice(1);
+      if (hex.length === 6 || hex.length === 8) {
+        return {
+          r: parseInt(hex.slice(0, 2), 16),
+          g: parseInt(hex.slice(2, 4), 16),
+          b: parseInt(hex.slice(4, 6), 16),
+          a: hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1,
+        };
+      }
+    }
+    const m = s.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)/i);
+    if (m) {
+      return {
+        r: Math.round(Number(m[1])),
+        g: Math.round(Number(m[2])),
+        b: Math.round(Number(m[3])),
+        a: m[4] !== undefined ? Number(m[4]) : 1,
+      };
+    }
+    return { r: 255, g: 255, b: 255, a: 1 };
+  }
+
+  function readThemeColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const bgStr = cs.getPropertyValue('--bg').trim();
+    const fgStr = cs.getPropertyValue('--fg').trim();
+    const lineStr = cs.getPropertyValue('--line').trim();
+    const dotBaseStr = cs.getPropertyValue('--dot-base').trim();
+    const accentStr = cs.getPropertyValue('--accent').trim();
+    const peakShadowStr = cs.getPropertyValue('--peak-shadow').trim();
+    const accentShadowStr = cs.getPropertyValue('--accent-shadow').trim();
+    const bg = parseCssColor(bgStr);
+    const fg = parseCssColor(fgStr);
+    const isLight = (bg.r * 0.299 + bg.g * 0.587 + bg.b * 0.114) > 128;
+    return {
+      fgStr,
+      lineStr,
+      dotBaseStr,
+      accentStr,
+      peakShadowStr,
+      accentShadowStr,
+      isLight,
+      rgbaFg: (a) => `rgba(${fg.r},${fg.g},${fg.b},${a})`,
+    };
+  }
+
+  /* ── Genel yardımcılar ─────────────────────────────── */
+  const VOICE_DESC = {
+    Puck: 'Puck — Canlı, samimi ve akıcı erkek sesi (varsayılan).',
+    Charon: 'Charon — Sakin, tok ve dengeli erkek sesi.',
+    Kore: 'Kore — Net, duru ve profesyonel kadın sesi.',
+    Fenrir: 'Fenrir — Derin, güçlü ve ağırbaşlı erkek sesi.',
+    Aoede: 'Aoede — Sıcak, yumuşak ve doğal kadın sesi.',
+  };
+  document.querySelectorAll('.v-pill').forEach(b => b.addEventListener('click', () => selectVoice(b.dataset.voice)));
+  function selectVoice(v) {
+    selectedVoice = v;
+    document.querySelectorAll('.v-pill').forEach(b => b.classList.toggle('active', b.dataset.voice === v));
+    const vd = document.getElementById('voice-desc');
+    if (vd) vd.textContent = VOICE_DESC[v] || '';
+  }
+  function toggleMask(id) { const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password'; }
+  function showView(id) {
+    if (id !== 'setup-view') stopMicTestSafe();
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'live-view') setTimeout(resizeCanvases, 30);
+  }
+  function openUrl(u) { window.pywebview.api.open_url(u); }
+  function openUserFile(w) { window.pywebview.api.open_user_file(w); }
+  async function clearChat() {
+    document.getElementById('chat').innerHTML = '';
+    const inp = document.getElementById('chat-search');
+    if (inp) inp.value = '';
+    try { await window.pywebview?.api?.clear_chat_history?.(); } catch (_) {}
+  }
+  let chatSearchTimer = null;
+  function isChatSearchOpen() {
+    const bar = document.getElementById('chat-search-bar');
+    return !!(bar && bar.classList.contains('open'));
+  }
+  function toggleChatSearch(force) {
+    const bar = document.getElementById('chat-search-bar');
+    const inp = document.getElementById('chat-search');
+    if (!bar) return;
+    const next = typeof force === 'boolean' ? force : !bar.classList.contains('open');
+    bar.classList.toggle('open', next);
+    if (next && inp) {
+      inp.focus();
+    } else if (!next) {
+      if (inp) inp.value = '';
+      loadChatHistory('');
+    }
+  }
+  async function loadChatHistory(query = '') {
+    const fn = window.pywebview?.api?.get_chat_history;
+    if (!fn) return;
+    try {
+      const res = await fn(80, String(query || ''));
+      if (!res || !res.ok || !Array.isArray(res.items)) return;
+      const chat = document.getElementById('chat');
+      if (!chat) return;
+      chat.innerHTML = '';
+      res.items.forEach(it => addMessage(String(it.kind || 'info'), String(it.text || '')));
+    } catch (_) {}
+  }
+  function filterChatHistory() {
+    if (chatSearchTimer) clearTimeout(chatSearchTimer);
+    chatSearchTimer = setTimeout(() => {
+      const q = document.getElementById('chat-search')?.value || '';
+      loadChatHistory(q);
+    }, 180);
+  }
+  async function exportChatHistory() {
+    const fn = window.pywebview?.api?.export_chat_history;
+    if (!fn) return;
+    try {
+      const res = await fn();
+      if (res && res.message) addMessage(res.ok ? 'info' : 'error', res.message);
+    } catch (_) {}
+  }
+  const setMsg = t => document.getElementById('setup-msg').textContent = t;
+
+  /* ── Yazılı komut satırı ──────────────────────────────── */
+  const cmdHistory = [];
+  let cmdHistIdx = -1;
+  async function sendTextCmd(e) {
+    if (e) e.preventDefault();
+    const inp = document.getElementById('cmd-input');
+    const btn = document.getElementById('btn-cmd-send');
+    if (!inp) return false;
+    const text = inp.value.trim();
+    if (!text) return false;
+    const fn = window.pywebview?.api?.send_text_command;
+    if (!fn) return false;
+    inp.value = '';
+    if (cmdHistory[cmdHistory.length - 1] !== text) {
+      cmdHistory.push(text);
+      if (cmdHistory.length > 30) cmdHistory.shift();
+    }
+    cmdHistIdx = cmdHistory.length;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fn(text);
+      if (res && !res.ok && res.message) addMessage('error', res.message);
+    } catch (_) {} finally {
+      if (btn) btn.disabled = false;
+      inp.focus();
+    }
+    return false;
+  }
+
+  /* ── Yan çekmece (KARAKTER / HAFIZA / TODOS) ─────────── */
+  let activeDrawerTab = 'karakter';
+  function isDrawerOpen() {
+    const d = document.getElementById('side-drawer');
+    return !!(d && d.classList.contains('open'));
+  }
+  function openDrawer(tab = 'karakter') {
+    const bd = document.getElementById('drawer-backdrop');
+    const dr = document.getElementById('side-drawer');
+    if (bd) bd.classList.add('open');
+    if (dr) { dr.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); }
+    switchDrawerTab(tab);
+  }
+  function closeDrawer() {
+    const bd = document.getElementById('drawer-backdrop');
+    const dr = document.getElementById('side-drawer');
+    if (bd) bd.classList.remove('open');
+    if (dr) { dr.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); }
+  }
+  async function switchDrawerTab(tab) {
+    activeDrawerTab = (tab === 'hafiza' || tab === 'todos' || tab === 'rutinler') ? tab : 'karakter';
+    document.querySelectorAll('.drawer-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === activeDrawerTab));
+    document.querySelectorAll('.drawer-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + activeDrawerTab));
+    const ext = document.getElementById('drawer-ext-btn');
+    if (ext) ext.style.display = (activeDrawerTab === 'todos' || activeDrawerTab === 'rutinler') ? 'none' : '';
+    if (activeDrawerTab === 'todos') {
+      await loadTodos();
+    } else if (activeDrawerTab === 'rutinler') {
+      await loadRoutines();
+    } else {
+      await loadDrawerFile(activeDrawerTab);
+    }
+  }
+  async function loadRoutines() {
+    const fn = window.pywebview?.api?.get_routines;
+    const list = document.getElementById('routine-list');
+    if (!fn || !list) return;
+    try {
+      const items = await fn();
+      list.textContent = '';
+      (Array.isArray(items) ? items : []).forEach(r => {
+        const card = document.createElement('div');
+        card.className = 'routine-card';
+        const info = document.createElement('div');
+        info.className = 'routine-info';
+        const nm = document.createElement('div');
+        nm.className = 'routine-name';
+        nm.textContent = String(r.label || r.id || '');
+        const desc = document.createElement('div');
+        desc.className = 'routine-desc';
+        desc.textContent = String(r.description || '');
+        info.appendChild(nm);
+        info.appendChild(desc);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill-btn';
+        btn.textContent = 'ÇALIŞTIR';
+        btn.onclick = () => runRoutineFromDrawer(String(r.id || ''));
+        card.appendChild(info);
+        card.appendChild(btn);
+        list.appendChild(card);
+      });
+    } catch (_) {}
+  }
+  async function runRoutineFromDrawer(id) {
+    const fn = window.pywebview?.api?.run_routine_action;
+    if (!fn || !id) return;
+    try {
+      await fn(id);
+      closeDrawer();
+    } catch (_) {}
+  }
+  async function arrangeWorkspace(layout) {
+    const fn = window.pywebview?.api?.arrange_workspace;
+    if (!fn) return;
+    try {
+      await fn(layout || 'work');
+    } catch (_) {}
+  }
+  function openCurrentInNotepad() {
+    if (activeDrawerTab === 'karakter' || activeDrawerTab === 'hafiza') openUserFile(activeDrawerTab);
+  }
+  async function loadDrawerFile(which) {
+    const fn = window.pywebview?.api?.get_user_file;
+    const msg = document.getElementById('drawer-msg-' + which);
+    const ed = document.getElementById('ed-' + which);
+    if (msg) msg.textContent = '';
+    if (!fn || !ed) return;
+    try {
+      const res = await fn(which);
+      if (res && res.ok) ed.value = res.content || '';
+    } catch (_) {}
+  }
+  async function saveDrawerFile(which) {
+    const fn = window.pywebview?.api?.save_user_file;
+    const ed = document.getElementById('ed-' + which);
+    const msg = document.getElementById('drawer-msg-' + which);
+    if (!fn || !ed) return;
+    try {
+      const res = await fn(which, ed.value);
+      if (msg) msg.textContent = (res && res.ok) ? 'Kaydedildi.' : 'Kaydedilemedi.';
+    } catch (_) {
+      if (msg) msg.textContent = 'Hata oluştu.';
+    }
+  }
+  async function quickAddMemory() {
+    const inp = document.getElementById('quick-mem');
+    const fn = window.pywebview?.api?.append_memory_note;
+    if (!inp || !fn) return;
+    const note = inp.value.trim();
+    if (!note) return;
+    inp.value = '';
+    try {
+      const res = await fn(note);
+      const ed = document.getElementById('ed-hafiza');
+      const msg = document.getElementById('drawer-msg-hafiza');
+      if (ed && res && typeof res.content === 'string') ed.value = res.content;
+      if (msg && res && res.message) msg.textContent = res.message;
+    } catch (_) {}
+  }
+  function renderTodosList(data) {
+    const list = document.getElementById('todo-list');
+    const sum = document.getElementById('todo-summary');
+    const badge = document.getElementById('m-todos');
+    if (badge && typeof data?.pending === 'number') badge.textContent = data.pending;
+    if (!list) return;
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const pending = typeof data?.pending === 'number' ? data.pending : items.filter(x => !x.completed).length;
+    if (sum) sum.textContent = `${pending} bekliyor · ${items.length} toplam`;
+    list.textContent = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'todo-empty';
+      empty.textContent = 'Henüz yapılacak görev yok.';
+      list.appendChild(empty);
+      return;
+    }
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'todo-item' + (item.completed ? ' is-done' : '');
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = !!item.completed;
+      chk.onchange = () => toggleTodo(item.id, chk.checked);
+      const txt = document.createElement('span');
+      txt.className = 'todo-txt';
+      txt.textContent = String(item.text || '');
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'todo-del';
+      del.title = 'Sil';
+      del.textContent = '✕';
+      del.onclick = () => deleteTodo(item.id);
+      row.appendChild(chk);
+      row.appendChild(txt);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  async function loadTodos() {
+    const fn = window.pywebview?.api?.get_todos;
+    if (!fn) return;
+    try { renderTodosList(await fn()); } catch (_) {}
+  }
+  async function addTodoFromDrawer() {
+    const inp = document.getElementById('quick-todo');
+    const fn = window.pywebview?.api?.add_todo_item;
+    if (!inp || !fn) return;
+    const txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = '';
+    try { renderTodosList(await fn(txt)); } catch (_) {}
+  }
+  async function toggleTodo(id, done) {
+    const fn = window.pywebview?.api?.toggle_todo_item;
+    if (!fn) return;
+    try { renderTodosList(await fn(id, done)); } catch (_) {}
+  }
+  async function deleteTodo(id) {
+    const fn = window.pywebview?.api?.delete_todo_item;
+    if (!fn) return;
+    try { renderTodosList(await fn(id)); } catch (_) {}
+  }
+  async function clearDoneTodos() {
+    const fn = window.pywebview?.api?.clear_completed_todos;
+    if (!fn) return;
+    try { renderTodosList(await fn()); } catch (_) {}
+  }
+
+  /* ── Kritik komut geri sayım onayı ───────────────────── */
+  let activeConfirmId = null;
+  let confirmTimer = null;
+  function hideConfirmBanner() {
+    if (confirmTimer) { clearInterval(confirmTimer); confirmTimer = null; }
+    activeConfirmId = null;
+    const el = document.getElementById('confirm-banner');
+    if (el) el.style.display = 'none';
+  }
+  function showConfirmBanner(payload) {
+    let data = null;
+    try { data = typeof payload === 'string' ? JSON.parse(payload) : payload; } catch (_) {}
+    if (!data || !data.id) return;
+    hideConfirmBanner();
+    activeConfirmId = String(data.id);
+    const totalMs = Math.max(1000, Number(data.timeout || 5) * 1000);
+    const endMs = Date.now() + totalMs;
+    const banner = document.getElementById('confirm-banner');
+    const txt = document.getElementById('confirm-text');
+    const sec = document.getElementById('confirm-sec');
+    const fill = document.getElementById('confirm-fill');
+    if (txt) txt.textContent = String(data.summary || 'Kritik işlem');
+    if (sec) sec.textContent = String(Math.ceil(totalMs / 1000));
+    if (fill) fill.style.width = '100%';
+    if (banner) banner.style.display = 'flex';
+    confirmTimer = setInterval(() => {
+      const rem = Math.max(0, endMs - Date.now());
+      if (sec) sec.textContent = String(Math.ceil(rem / 1000));
+      if (fill) fill.style.width = ((rem / totalMs) * 100).toFixed(1) + '%';
+      if (rem <= 0) hideConfirmBanner();
+    }, 60);
+  }
+  async function resolveConfirm(approved) {
+    const cid = activeConfirmId;
+    hideConfirmBanner();
+    if (!cid) return;
+    try { await window.pywebview?.api?.resolve_confirm?.(cid, !!approved); } catch (_) {}
+  }
+
+  /* ── Ayarlar canlı mikrofon & wake-word testi ────────── */
+  let micTestActive = false;
+  let micTestTimer = null;
+  const VAD_METER_MAX = 0.080;
+  function syncVadSlider() {
+    const sl = document.getElementById('opt_vad_thresh');
+    const lbl = document.getElementById('vad-val');
+    const mk = document.getElementById('mic-thresh');
+    if (!sl) return;
+    const v = parseFloat(sl.value || '0.015');
+    if (lbl) lbl.textContent = v.toFixed(3);
+    if (mk) mk.style.left = Math.min(99, Math.max(1, (v / VAD_METER_MAX) * 100)).toFixed(1) + '%';
+  }
+  function syncGestureSlider() {
+    const sl = document.getElementById('opt_gesture_sens');
+    const lbl = document.getElementById('gest-val');
+    if (!sl) return;
+    const v = parseFloat(sl.value || '0.60');
+    if (lbl) lbl.textContent = v.toFixed(2);
+  }
+  function renderMicGestureFeedback(g) {
+    const el = document.getElementById('gesture-test-res');
+    if (!el) return;
+    if (!micTestActive) {
+      el.className = 'test-res';
+      el.textContent = '';
+      return;
+    }
+    if (g === 'double_clap') {
+      el.className = 'test-res is-ok';
+      el.textContent = 'ALGI: ÇİFT ALKIŞ! (ÇALIŞMA MODU)';
+    } else if (g === 'snap') {
+      el.className = 'test-res is-ok';
+      el.textContent = 'ALGI: PARMAK ŞIKLATMA! (UYGULAMA SIRASI)';
+    } else if (g === 'clap') {
+      el.className = 'test-res';
+      el.textContent = 'ALGI: 1. Alkış — 2. alkış bekleniyor…';
+    } else {
+      el.className = 'test-res';
+      el.textContent = 'Alkış veya parmak şıklatması test edebilirsin…';
+    }
+  }
+  function updateMicTestBtn() {
+    const btn = document.getElementById('btn-mic-test');
+    if (!btn) return;
+    btn.classList.toggle('is-active', micTestActive);
+    btn.textContent = micTestActive ? 'MİKROFON TESTİNİ DURDUR' : 'MİKROFONU TEST ET';
+  }
+  async function stopMicTestSafe() {
+    micTestActive = false;
+    if (micTestTimer) { clearInterval(micTestTimer); micTestTimer = null; }
+    updateMicTestBtn();
+    const fill = document.getElementById('mic-fill');
+    const st = document.getElementById('mic-state');
+    if (fill) fill.style.width = '0%';
+    if (st) st.textContent = 'TEST KAPALI';
+    renderMicGestureFeedback('');
+    try { await window.pywebview?.api?.stop_mic_test?.(); } catch (_) {}
+  }
+  async function toggleMicTest() {
+    if (micTestActive) { await stopMicTestSafe(); return; }
+    const startFn = window.pywebview?.api?.start_mic_test;
+    const lvlFn = window.pywebview?.api?.get_mic_test_level;
+    if (!startFn || !lvlFn) return;
+    const dev = document.getElementById('opt_input_dev')?.value || null;
+    const sens = parseFloat(document.getElementById('opt_gesture_sens')?.value || '0.60');
+    const res = await startFn(dev, sens);
+    if (!res || !res.ok) {
+      const out = document.getElementById('wake-test-res');
+      if (out) { out.className = 'test-res'; out.textContent = 'Mikrofon açılamadı: ' + (res?.message || 'hata'); }
+      return;
+    }
+    micTestActive = true;
+    updateMicTestBtn();
+    renderMicGestureFeedback('');
+    micTestTimer = setInterval(async () => {
+      if (!micTestActive) return;
+      try {
+        const curSens = parseFloat(document.getElementById('opt_gesture_sens')?.value || '0.60');
+        const d = await lvlFn(curSens);
+        const rms = Number(d?.rms || 0);
+        const thresh = parseFloat(document.getElementById('opt_vad_thresh')?.value || '0.015');
+        const fill = document.getElementById('mic-fill');
+        const st = document.getElementById('mic-state');
+        if (fill) fill.style.width = Math.min(100, (rms / VAD_METER_MAX) * 100).toFixed(1) + '%';
+        if (st) st.textContent = `RMS ${rms.toFixed(3)} · ${rms >= thresh ? 'ÜSTÜNDE' : 'ALTINDA'}`;
+        renderMicGestureFeedback(String(d?.gesture || ''));
+      } catch (_) {}
+    }, 90);
+  }
+  async function onInputDeviceChange() {
+    if (micTestActive) {
+      await stopMicTestSafe();
+      await toggleMicTest();
+    }
+  }
+  async function runWakeWordTest() {
+    const fn = window.pywebview?.api?.test_wake_word;
+    if (!fn) return;
+    const btn = document.getElementById('btn-wake-test');
+    const out = document.getElementById('wake-test-res');
+    if (micTestActive) await stopMicTestSafe();
+    if (btn) { btn.disabled = true; btn.classList.add('is-active'); btn.textContent = 'DİNLENİYOR (3 SN)…'; }
+    if (out) { out.className = 'test-res'; out.textContent = 'Şimdi uyandırma kelimesini söyle…'; }
+    try {
+      const dev = document.getElementById('opt_input_dev')?.value || null;
+      const prim = document.getElementById('opt_wake_word')?.value.trim() || 'vince';
+      const vars = document.getElementById('opt_wake_variants')?.value.trim() || '';
+      const res = await fn(dev, prim, vars, 2.8);
+      if (!out) return;
+      if (!res || !res.ok) {
+        out.className = 'test-res';
+        out.textContent = 'Test hatası: ' + (res?.message || 'bilinmeyen hata');
+      } else if (res.matched) {
+        out.className = 'test-res is-ok';
+        out.textContent = `EŞLEŞTİ — Algılanan: "${res.heard}" (RMS ${Number(res.rms || 0).toFixed(3)})`;
+      } else {
+        out.className = 'test-res';
+        out.textContent = res.heard
+          ? `Eşleşmedi — Duyulan: "${res.heard}" (varyantlara eklemeyi düşünebilirsin)`
+          : (res.message || 'Ses algılanamadı.');
+      }
+    } catch (_) {
+      if (out) { out.className = 'test-res'; out.textContent = 'Wake word testi başarısız.'; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.classList.remove('is-active'); btn.textContent = 'WAKE WORD TESTİ (3 SN)'; }
+    }
+  }
+
+  async function spotifyLogin() {
+    const cid = document.getElementById('spotify_id').value.trim();
+    if (!cid) { setMsg('Önce Spotify Client ID alanını doldur.'); return; }
+    setMsg("Tarayıcı açılıyor — Spotify'da 'Kabul et' de…");
+    const res = await window.pywebview.api.spotify_login(cid);
+    setMsg(res.message);
+  }
+  function setMusicPlaying(playing) {
+    isMusicPlaying = !!playing;
+    vinylDirty = true;
+    const pb = document.getElementById('btn-play');
+    if (pb) {
+      pb.classList.toggle('playing', isMusicPlaying);
+      pb.textContent = isMusicPlaying ? '❚❚' : '▶';
+    }
+  }
+  function initCardSelection() {
+    document.querySelectorAll('#live-view .card[data-card]').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('#live-view .card.is-active').forEach(c => c.classList.remove('is-active'));
+        card.classList.add('is-active');
+      });
+    });
+  }
+
+  function renderSpotifyStatus(st) {
+    if (!st) return;
+    setMusicPlaying(!!st.playing);
+    const tr = document.getElementById('sp-track');
+    const ar = document.getElementById('sp-artist');
+    if (!tr || !ar) return;
+    const track = String(st.track || '').trim();
+    const artist = String(st.artist || '').trim();
+    if (track) {
+      tr.textContent = track;
+      tr.classList.remove('is-idle');
+      ar.textContent = artist || (st.source === 'desktop' ? 'Spotify Desktop' : 'Spotify');
+    } else {
+      tr.textContent = 'ÇALAN PARÇA YOK';
+      tr.classList.add('is-idle');
+      ar.textContent = st.configured ? 'Spotify Web API hazır' : 'Spotify bekleniyor';
+    }
+  }
+
+  let spotifyPolling = false;
+  async function refreshSpotify(force = false) {
+    if (spotifyPolling) return;
+    const fn = window.pywebview?.api?.get_spotify_status;
+    if (!fn) return;
+    spotifyPolling = true;
+    try {
+      const st = await fn(!!force);
+      renderSpotifyStatus(st);
+    } catch (_) {} finally {
+      spotifyPolling = false;
+    }
+  }
+
+  async function spCmd(action, volume = null) {
+    const res = await window.pywebview.api.spotify_action(action, volume);
+    if (res && res.message) addMessage('tool', 'spotify: ' + res.message);
+    const msg = (res && res.message ? res.message : '').toLowerCase();
+    if (msg.includes('durdur') || msg.includes('duraklat')) setMusicPlaying(false);
+    else if (msg.includes('devam') || msg.includes('çalıyor') || msg.includes('sonraki') || msg.includes('önceki')) setMusicPlaying(true);
+    else if (action === 'play_pause') setMusicPlaying(!isMusicPlaying);
+    else if (action === 'next' || action === 'prev') setMusicPlaying(true);
+    setTimeout(() => refreshSpotify(true), 700);
+  }
+
+  function populateSelectOptions(id, items, selectedVal, defaultLabel) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = '';
+    if (defaultLabel !== null) {
+      const defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = defaultLabel;
+      el.appendChild(defOpt);
+    }
+    const cur = selectedVal == null ? '' : String(selectedVal).trim();
+    let matchedVal = '';
+    (items || []).forEach(item => {
+      const val = typeof item === 'string' ? item : String(item.device || '');
+      const label = typeof item === 'string'
+        ? item
+        : (item.description && item.description !== item.device ? `${item.device} — ${item.description}` : item.device);
+      if (!val) return;
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if (cur && val.toLowerCase() === cur.toLowerCase() && !matchedVal) matchedVal = val;
+      el.appendChild(opt);
+    });
+    if (cur && !matchedVal) {
+      const missOpt = document.createElement('option');
+      missOpt.value = cur;
+      missOpt.textContent = `${cur} (bağlı değil)`;
+      el.appendChild(missOpt);
+      matchedVal = cur;
+    }
+    el.value = matchedVal;
+  }
+
+  function syncRobotFields() {
+    const modeEl = document.getElementById('opt_robot_mode');
+    const portEl = document.getElementById('opt_robot_port');
+    const baudEl = document.getElementById('opt_robot_baud');
+    const baudField = document.getElementById('robot-baud-field');
+    if (!modeEl) return;
+    const isSerial = modeEl.value === 'serial';
+    if (portEl) portEl.disabled = !isSerial;
+    if (baudEl) baudEl.disabled = !isSerial;
+    if (baudField) baudField.style.display = isSerial ? '' : 'none';
+  }
+
+  async function refreshSetupDevices() {
+    const inEl = document.getElementById('opt_input_dev');
+    const outEl = document.getElementById('opt_output_dev');
+    const portEl = document.getElementById('opt_robot_port');
+    const curIn = inEl ? inEl.value : '';
+    const curOut = outEl ? outEl.value : '';
+    const curPort = (portEl && portEl.value) ? portEl.value : 'COM3';
+    try {
+      const audio = await window.pywebview?.api?.get_audio_devices?.();
+      if (audio) {
+        populateSelectOptions('opt_input_dev', audio.inputs || [], curIn, 'Sistem Varsayılanı');
+        populateSelectOptions('opt_output_dev', audio.outputs || [], curOut, 'Sistem Varsayılanı');
+      }
+    } catch (_) {}
+    try {
+      const ports = await window.pywebview?.api?.list_serial_ports?.();
+      if (Array.isArray(ports)) {
+        const portList = ports.length ? ports : [{ device: 'COM3', description: 'COM3' }];
+        populateSelectOptions('opt_robot_port', portList, curPort, null);
+      }
+    } catch (_) {}
+  }
+
+  const MIC_ON = '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/>';
+  const MIC_OFF = '<line x1="2" y1="2" x2="22" y2="22"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12"/><line x1="12" y1="19" x2="12" y2="22"/>';
+  async function toggleMic() { const r = await window.pywebview.api.toggle_mute(); setMuted(!!r.muted); }
+  function setMuted(m) {
+    isMuted = !!m;
+    const btnMic = document.getElementById('btn-mic');
+    const micTxt = document.getElementById('mic-txt');
+    const micIco = document.getElementById('mic-icon');
+    if (btnMic) btnMic.classList.toggle('muted', isMuted);
+    if (micTxt) micTxt.textContent = isMuted ? 'MİKROFON KAPALI' : 'MİKROFON AÇIK';
+    if (micIco) micIco.innerHTML = isMuted ? MIC_OFF : MIC_ON;
+    const miniMicBtn = document.getElementById('mini-btn-mic');
+    const miniMicIco = document.getElementById('mini-mic-icon');
+    if (miniMicBtn) miniMicBtn.classList.toggle('is-on', isMuted);
+    if (miniMicIco) miniMicIco.innerHTML = isMuted ? MIC_OFF : MIC_ON;
+  }
+
+  let canCancelSettings = false;
+  let activeSetupTab = 'all';
+  function switchSetupTab(tab) {
+    const valid = (tab === 'api' || tab === 'modules' || tab === 'hardware' || tab === 'all') ? tab : 'all';
+    if (activeSetupTab !== valid && valid !== 'hardware' && valid !== 'all') {
+      stopMicTestSafe();
+    }
+    activeSetupTab = valid;
+    document.querySelectorAll('.setup-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.setupTab === valid);
+    });
+    document.querySelectorAll('.setup-scroll > .card[data-setup-pane]').forEach(card => {
+      const show = valid === 'all' || card.dataset.setupPane === valid;
+      card.classList.toggle('is-hidden', !show);
+    });
+    const sc = document.querySelector('#setup-view .setup-scroll');
+    if (sc) sc.scrollTop = 0;
+  }
+
+  async function saveAndStart() {
+    const geminiEl = document.getElementById('gemini_key');
+    const gemini = geminiEl ? geminiEl.value.trim() : '';
+    if (!gemini) {
+      switchSetupTab('api');
+      setMsg('Gemini API Key zorunludur.');
+      if (geminiEl) geminiEl.focus();
+      return;
+    }
+    setMsg('');
+    await stopMicTestSafe();
+    const wakePrimary = document.getElementById('opt_wake_word').value.trim() || 'vince';
+    const wakeVariants = document.getElementById('opt_wake_variants').value.trim();
+    const trayEl = document.getElementById('opt_tray');
+    const miniEl = document.getElementById('opt_mini_widget');
+    const confirmEl = document.getElementById('opt_confirm');
+    const hotkeyEl = document.getElementById('opt_hotkey');
+    const gestEl = document.getElementById('opt_gestures');
+    const sfxEl = document.getElementById('opt_sfx');
+    const wVoiceEl = document.getElementById('opt_work_voice');
+    const snapAppsEl = document.getElementById('opt_snap_apps');
+    const autoEl = document.getElementById('opt_autostart');
+    const startMinEl = document.getElementById('opt_start_minimized');
+    const wellEl = document.getElementById('opt_wellness');
+    const breakMinEl = document.getElementById('opt_break_min');
+    const gestSensEl = document.getElementById('opt_gesture_sens');
+    const vadEl = document.getElementById('opt_vad_thresh');
+    const inEl = document.getElementById('opt_input_dev');
+    const outEl = document.getElementById('opt_output_dev');
+    const rModeEl = document.getElementById('opt_robot_mode');
+    const rPortEl = document.getElementById('opt_robot_port');
+    const rBaudEl = document.getElementById('opt_robot_baud');
+    await window.pywebview.api.save_and_start({
+      gemini_key: gemini,
+      spotify_id: document.getElementById('spotify_id').value.trim(),
+      evren_key: document.getElementById('evren_key').value.trim(),
+      voice: selectedVoice,
+      work_voice: wVoiceEl ? wVoiceEl.value : 'Fenrir',
+      snap_apps_str: snapAppsEl ? snapAppsEl.value.trim() : 'spotify, antigravity, firefox',
+      wake_primary: wakePrimary,
+      wake_variants: wakeVariants,
+      sleep_enabled: document.getElementById('opt_sleep').checked,
+      barge_in: document.getElementById('opt_barge').checked,
+      camera_enabled: document.getElementById('opt_cam').checked,
+      minimize_to_tray: trayEl ? trayEl.checked : true,
+      mini_widget_on_minimize: miniEl ? miniEl.checked : true,
+      autostart: autoEl ? autoEl.checked : false,
+      start_minimized: startMinEl ? startMinEl.checked : false,
+      confirm_critical_tools: confirmEl ? confirmEl.checked : true,
+      hotkey: hotkeyEl ? hotkeyEl.value : 'Ctrl+Shift+V',
+      wellness_enabled: wellEl ? wellEl.checked : true,
+      break_interval_min: breakMinEl ? (parseInt(breakMinEl.value, 10) || 50) : 50,
+      gestures_enabled: gestEl ? gestEl.checked : true,
+      sfx_enabled: sfxEl ? sfxEl.checked : true,
+      gesture_sensitivity: gestSensEl ? (parseFloat(gestSensEl.value) || 0.60) : 0.60,
+      vad_threshold: vadEl ? (parseFloat(vadEl.value) || 0.015) : 0.015,
+      input_device: inEl ? (inEl.value || null) : null,
+      output_device: outEl ? (outEl.value || null) : null,
+      robot_mode: rModeEl ? rModeEl.value : 'mock',
+      robot_port: rPortEl ? (rPortEl.value || 'COM3') : 'COM3',
+      robot_baud: rBaudEl ? (parseInt(rBaudEl.value, 10) || 115200) : 115200,
+    });
+    canCancelSettings = false;
+    const backBtn = document.getElementById('btn-setup-back');
+    if (backBtn) backBtn.style.display = 'none';
+    showView('live-view');
+    refreshStats();
+    refreshSpotify(true);
+  }
+  async function openSettings() {
+    closeDrawer();
+    canCancelSettings = true;
+    await window.pywebview.api.stop_vince();
+    await loadSettings();
+    switchSetupTab('modules');
+    showView('setup-view');
+  }
+  async function cancelSettings() {
+    await stopMicTestSafe();
+    canCancelSettings = false;
+    const backBtn = document.getElementById('btn-setup-back');
+    if (backBtn) backBtn.style.display = 'none';
+    showView('live-view');
+    try { await window.pywebview?.api?.start_vince?.(); } catch (_) {}
+    refreshStats();
+    refreshSpotify(false);
+  }
+  async function toggleRun() {
+    if (currentState === 'STOPPED') await window.pywebview.api.start_vince();
+    else await window.pywebview.api.stop_vince();
+  }
+  async function wakeOrSleep() { await window.pywebview.api.wake_or_sleep(); }
+
+  let agentMode = 'normal';
+  let snapApps = ['SPOTIFY', 'ANTIGRAVITY', 'FIREFOX'];
+  function formatSnapLabel(snapInfo) {
+    const m = String(snapInfo || '').match(/^(\d+)\s*\/\s*(\d+)/);
+    const done = m ? parseInt(m[1], 10) : 0;
+    const total = m ? Math.max(1, parseInt(m[2], 10)) : snapApps.length;
+    return done >= total ? 'ÇALIŞMA MODU · HAZIR' : 'ÇALIŞMA MODU';
+  }
+  function updateSnapBadge(snapInfo) {
+    const badge = document.getElementById('m-mode');
+    if (badge) badge.textContent = formatSnapLabel(snapInfo);
+  }
+  async function exitWorkMode() {
+    try { await window.pywebview?.api?.set_work_mode?.(false); } catch (_) {}
+  }
+  async function restoreFromMini() {
+    try { await window.pywebview?.api?.restore_from_mini?.(); } catch (_) {}
+  }
+  async function miniWakeOrStart() {
+    try { await window.pywebview?.api?.mini_wake_or_start?.(); } catch (_) {}
+  }
+  async function miniToggleMic() {
+    try {
+      const r = await window.pywebview?.api?.toggle_mute?.();
+      if (r) setMuted(!!r.muted);
+    } catch (_) {}
+  }
+  async function miniToggleWork() {
+    try { await window.pywebview?.api?.set_work_mode?.(agentMode !== 'work'); } catch (_) {}
+  }
+  function updateFocusBadge(focus) {
+    const el = document.getElementById('focus-badge');
+    if (!el) return;
+    if (!focus || !focus.enabled || focus.paused) {
+      el.style.display = 'none';
+      return;
+    }
+    el.style.display = '';
+    el.textContent = focus.label || `ODAK ${focus.streak_min || 0}/${focus.break_interval_min || 50} DK`;
+    const parts = [`Kesintisiz odak: ${focus.streak_min || 0} dk`];
+    if (focus.current_app) parts.push(`Aktif: ${focus.current_app}`);
+    if (focus.ram_pct != null) parts.push(`RAM %${focus.ram_pct}`);
+    if (focus.battery_pct != null) parts.push(`Pil %${focus.battery_pct}`);
+    el.title = parts.join(' · ');
+  }
+  function syncMiniWidgets(st, mode) {
+    const mDot = document.getElementById('mini-dot');
+    const mTxt = document.getElementById('mini-state-txt');
+    const mPill = document.getElementById('mini-mode-pill');
+    const mShell = document.getElementById('mini-shell');
+    const lbl = {
+      SLEEPING: 'SLEEPING',
+      AWAKE: 'LISTENING',
+      SPEAKING: 'SPEAKING',
+      STOPPED: 'STANDBY',
+    }[st] || 'STANDBY';
+    if (mDot) mDot.className = 'live-dot ' + st;
+    if (mTxt) mTxt.textContent = lbl;
+    if (mPill) mPill.classList.toggle('is-on', mode === 'work');
+    if (mShell) mShell.classList.toggle('is-active', st === 'AWAKE' || st === 'SPEAKING');
+    const mWake = document.getElementById('mini-btn-wake');
+    if (mWake) {
+      if (st === 'STOPPED') { mWake.textContent = '▶'; mWake.title = "Vince'i Başlat"; }
+      else if (st === 'SLEEPING') { mWake.textContent = '☀'; mWake.title = 'Uyandır'; }
+      else { mWake.textContent = '☾'; mWake.title = 'Uyku Moduna Al'; }
+    }
+    const mWork = document.getElementById('mini-btn-work');
+    if (mWork) mWork.classList.toggle('is-on', mode === 'work');
+  }
+  function setAgentMode(mode, snapInfo = '') {
+    agentMode = mode === 'work' ? 'work' : 'normal';
+    const line = document.getElementById('mode-line');
+    if (line) {
+      if (agentMode === 'work') {
+        line.style.display = '';
+        updateSnapBadge(snapInfo);
+      } else {
+        line.style.display = 'none';
+      }
+    }
+    syncMiniWidgets(currentState, agentMode);
+  }
+
+  function setState(st) {
+    currentState = st;
+    if (st === 'SLEEPING' || st === 'STOPPED') setAgentMode('normal', '');
+    const L = {
+      SLEEPING: ['Uyku modu', 'SLEEPING...'],
+      AWAKE: ['Çalışıyor · Dinliyor', 'LISTENING...'],
+      SPEAKING: ['Çalışıyor · Konuşuyor', 'SPEAKING...'],
+      STOPPED: ['Sistem durduruldu', 'STANDBY'],
+    }[st] || ['Sistem durduruldu', 'STANDBY'];
+    const dot = document.getElementById('hdr-dot');
+    if (dot) {
+      dot.className = 'live-dot ' + st;
+      dot.title = L[0];
+      dot.setAttribute('aria-label', L[0]);
+    }
+    const asEl = document.getElementById('agent-state');
+    if (asEl) asEl.textContent = L[1];
+    const running = st !== 'STOPPED';
+    const t = document.getElementById('btn-toggle');
+    if (t) {
+      t.textContent = running ? '■ DURDUR' : '▶ BAŞLAT';
+      t.classList.toggle('running', running);
+    }
+    const wk = document.getElementById('btn-wake');
+    if (wk) wk.textContent = st === 'SLEEPING' ? '☀ UYANDIR' : '☾ UYUT';
+    syncMiniWidgets(currentState, agentMode);
+    updateFaceVisual(performance.now() * 0.001);
+  }
+
+  function addMessage(kind, text) {
+    const chat = document.getElementById('chat');
+    if (kind === 'user' || kind === 'bot') {
+      const d = document.createElement('div');
+      d.className = 'msg ' + kind;
+      d.innerHTML = '<div class="msg-who"></div><div class="msg-body"></div>';
+      d.children[0].textContent = kind === 'user' ? 'SİZ' : 'VINCE';
+      d.children[1].textContent = text;
+      chat.appendChild(d);
+    } else {
+      const c = document.createElement('div');
+      c.className = 'chip ' + kind;
+      c.textContent = (kind === 'tool' ? '[TOOL] ' : kind === 'error' ? '[ERR] ' : '') + text;
+      chat.appendChild(c);
+    }
+    while (chat.children.length > 200) {
+      chat.removeChild(chat.firstElementChild);
+    }
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function renderSysInfo(sysText) {
+    const el = document.getElementById('sys-info');
+    if (!el) return;
+    el.textContent = '';
+    const parts = String(sysText || '').split(';').map(s => s.trim()).filter(Boolean);
+    if (!parts.length) { el.textContent = String(sysText || ''); return; }
+    parts.forEach((seg, idx) => {
+      if (idx > 0) el.appendChild(document.createTextNode('; '));
+      const rm = seg.match(/RAM\s*%(\d+)/i);
+      const ramWarn = !!(rm && parseInt(rm[1], 10) > 85);
+      const bm = seg.match(/Pil\s*%(\d+)\s*\(([^)]+)\)/i);
+      const batWarn = !!(bm && parseInt(bm[1], 10) < 15 && !/şarjda|sarjda/i.test(bm[2]));
+      if (ramWarn || batWarn) {
+        const sp = document.createElement('span');
+        sp.className = 'sys-warn';
+        sp.appendChild(document.createTextNode(seg));
+        const ico = document.createElement('span');
+        ico.className = 'warn-ico';
+        ico.title = 'Uyarı';
+        ico.textContent = '!';
+        sp.appendChild(ico);
+        el.appendChild(sp);
+      } else {
+        el.appendChild(document.createTextNode(seg));
+      }
+    });
+  }
+
+  function renderRobotStatus(st) {
+    const line = document.getElementById('hw-line');
+    const statusEl = document.getElementById('hw-status');
+    const btn = document.getElementById('btn-hw-reconnect');
+    if (!line || !statusEl || !btn || !st) return;
+    const mode = String(st.mode || 'mock').toLowerCase();
+    statusEl.textContent = '';
+    if (mode !== 'serial') {
+      line.classList.remove('is-ok');
+      statusEl.textContent = 'HW: MOCK';
+      btn.style.display = 'none';
+      return;
+    }
+    const port = String(st.port || 'COM3');
+    btn.style.display = '';
+    if (st.connected) {
+      line.classList.add('is-ok');
+      statusEl.textContent = `HW: ${port} · BAĞLI`;
+      btn.textContent = '↻';
+      btn.title = 'Seri port bağlantısını yenile';
+    } else {
+      line.classList.remove('is-ok');
+      const sp = document.createElement('span');
+      sp.className = 'sys-warn';
+      sp.appendChild(document.createTextNode(`HW: ${port} · BAĞLI DEĞİL`));
+      const ico = document.createElement('span');
+      ico.className = 'warn-ico';
+      ico.title = st.error || 'Seri port açılamadı';
+      ico.textContent = '!';
+      sp.appendChild(ico);
+      statusEl.appendChild(sp);
+      btn.textContent = '↻ BAĞLAN';
+      btn.title = st.error ? `Yeniden bağlan (${st.error})` : 'Seri porta yeniden bağlan';
+    }
+  }
+
+  async function reconnectRobot() {
+    const fn = window.pywebview?.api?.reconnect_robot;
+    if (!fn) return;
+    const btn = document.getElementById('btn-hw-reconnect');
+    if (btn) btn.disabled = true;
+    try {
+      const st = await fn();
+      renderRobotStatus(st);
+      if (st) {
+        const txt = st.mode === 'serial'
+          ? (st.connected ? `donanım: ${st.port} bağlandı.` : `donanım: ${st.port} bağlanamadı (${st.error || 'port yok'}).`)
+          : 'donanım: Mock modu etkin.';
+        addMessage('tool', txt);
+      }
+    } catch (_) {} finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function refreshStats() {
+    try {
+      const s = await window.pywebview.api.get_stats();
+      const todosEl = document.getElementById('m-todos');
+      if (todosEl) todosEl.textContent = s.todos;
+      const voiceEl = document.getElementById('m-voice');
+      if (voiceEl) voiceEl.textContent = String(s.voice || '').toUpperCase();
+      renderSysInfo(s.sys);
+      if (s.robot) renderRobotStatus(s.robot);
+      if (Array.isArray(s.snap_apps) && s.snap_apps.length) snapApps = s.snap_apps;
+      if (s.state && s.state !== currentState) setState(s.state);
+      if (s.mode) setAgentMode(s.mode, s.snap_info || '');
+      updateFocusBadge(s.focus);
+      setMuted(!!s.muted);
+      if (Array.isArray(s.wake_phrases) && s.wake_phrases.length) {
+        const wakeEl = document.getElementById('footer-wake');
+        if (wakeEl) {
+          const baseWake = 'WAKE: ' + s.wake_phrases
+            .map(w => (w === 'İşimiz Var' ? 'İŞİMİZ VAR' : String(w).trim().toUpperCase()))
+            .join(' · ');
+          const hk = String(s.hotkey || '').trim();
+          wakeEl.textContent = hk ? `${baseWake} | ${hk.toUpperCase()}` : baseWake;
+        }
+      }
+    } catch (_) {}
+  }
+
+  async function loadSettings() {
+    const s = await window.pywebview.api.get_settings();
+    document.getElementById('gemini_key').value = s.gemini_key || '';
+    document.getElementById('spotify_id').value = s.spotify_id || '';
+    document.getElementById('evren_key').value = s.evren_key || '';
+    const b = document.getElementById('sp-badge');
+    b.textContent = s.spotify_connected ? 'BAĞLI' : 'OPSİYONEL';
+    b.className = 'badge' + (s.spotify_connected ? ' ok' : '');
+    selectVoice(s.voice || 'Puck');
+    const wVoiceEl = document.getElementById('opt_work_voice');
+    if (wVoiceEl) wVoiceEl.value = s.work_voice || 'Fenrir';
+    const snapAppsEl = document.getElementById('opt_snap_apps');
+    if (snapAppsEl) snapAppsEl.value = s.snap_apps_str ?? 'spotify, antigravity, firefox';
+    const breakMinEl = document.getElementById('opt_break_min');
+    if (breakMinEl) breakMinEl.value = String(s.break_interval_min || 50);
+    document.getElementById('opt_wake_word').value = s.wake_primary || 'vince';
+    document.getElementById('opt_wake_variants').value = s.wake_variants || 'vince, vins, wince';
+    document.getElementById('opt_sleep').checked = !!s.sleep_enabled;
+    document.getElementById('opt_barge').checked = !!s.barge_in;
+    document.getElementById('opt_cam').checked = !!s.camera_enabled;
+    const trayEl = document.getElementById('opt_tray');
+    if (trayEl) trayEl.checked = s.minimize_to_tray !== false;
+    const miniEl = document.getElementById('opt_mini_widget');
+    if (miniEl) miniEl.checked = s.mini_widget_on_minimize !== false;
+    const autoEl = document.getElementById('opt_autostart');
+    if (autoEl) autoEl.checked = !!s.autostart;
+    const startMinEl = document.getElementById('opt_start_minimized');
+    if (startMinEl) startMinEl.checked = !!s.start_minimized;
+    const wellEl = document.getElementById('opt_wellness');
+    if (wellEl) wellEl.checked = s.wellness_enabled !== false;
+    const backBtn = document.getElementById('btn-setup-back');
+    if (backBtn) backBtn.style.display = (canCancelSettings && s.has_gemini) ? '' : 'none';
+    const confirmEl = document.getElementById('opt_confirm');
+    if (confirmEl) confirmEl.checked = s.confirm_critical_tools !== false;
+    const gestEl = document.getElementById('opt_gestures');
+    if (gestEl) gestEl.checked = s.gestures_enabled !== false;
+    const sfxEl = document.getElementById('opt_sfx');
+    if (sfxEl) sfxEl.checked = s.sfx_enabled !== false;
+
+    const hkEl = document.getElementById('opt_hotkey');
+    if (hkEl) {
+      const hv = String(s.hotkey ?? 'Ctrl+Shift+V').trim();
+      if (hv && !Array.from(hkEl.options).some(o => o.value.toLowerCase() === hv.toLowerCase())) {
+        const extraHk = document.createElement('option');
+        extraHk.value = hv;
+        extraHk.textContent = hv;
+        hkEl.appendChild(extraHk);
+      }
+      const matchHk = Array.from(hkEl.options).find(o => o.value.toLowerCase() === hv.toLowerCase());
+      hkEl.value = matchHk ? matchHk.value : '';
+    }
+
+    const vadEl = document.getElementById('opt_vad_thresh');
+    if (vadEl) {
+      vadEl.value = String(s.vad_threshold || 0.015);
+      syncVadSlider();
+    }
+    const gestSensEl = document.getElementById('opt_gesture_sens');
+    if (gestSensEl) {
+      gestSensEl.value = String(s.gesture_sensitivity ?? 0.60);
+      syncGestureSlider();
+    }
+    const gestRes = document.getElementById('gesture-test-res');
+    if (gestRes) { gestRes.className = 'test-res'; gestRes.textContent = ''; }
+    const testRes = document.getElementById('wake-test-res');
+    if (testRes) { testRes.className = 'test-res'; testRes.textContent = ''; }
+
+    const audio = s.audio_devices || {};
+    populateSelectOptions('opt_input_dev', audio.inputs || [], s.input_device || '', 'Sistem Varsayılanı');
+    populateSelectOptions('opt_output_dev', audio.outputs || [], s.output_device || '', 'Sistem Varsayılanı');
+
+    const rModeEl = document.getElementById('opt_robot_mode');
+    if (rModeEl) rModeEl.value = s.robot_mode === 'serial' ? 'serial' : 'mock';
+    const rawPorts = Array.isArray(s.serial_ports) && s.serial_ports.length
+      ? s.serial_ports
+      : [{ device: s.robot_port || 'COM3', description: s.robot_port || 'COM3' }];
+    populateSelectOptions('opt_robot_port', rawPorts, s.robot_port || 'COM3', null);
+
+    const baudEl = document.getElementById('opt_robot_baud');
+    if (baudEl) {
+      const bv = String(s.robot_baud || 115200);
+      if (!Array.from(baudEl.options).some(o => o.value === bv)) {
+        const extra = document.createElement('option');
+        extra.value = bv;
+        extra.textContent = bv;
+        baudEl.appendChild(extra);
+      }
+      baudEl.value = bv;
+    }
+    const hintEl = document.getElementById('robot-conn-hint');
+    if (hintEl && s.robot_status) {
+      const rs = s.robot_status;
+      hintEl.textContent = rs.mode === 'serial'
+        ? (rs.connected ? `Aktif bağlantı: ${rs.port} (${rs.baud} baud)` : `${rs.port} açık değil${rs.error ? ' — ' + rs.error : ''}`)
+        : 'Şu an Mock (simülasyon) modu aktif.';
+    }
+    syncRobotFields();
+    return s;
+  }
+
+  /* ── Canlı ses seviyesi okuma (~20 fps, uyku/gizlide 4 fps) ── */
+  let polling = false;
+  async function pollLevels() {
+    const active = IS_MINI ? !document.hidden : document.getElementById('live-view').classList.contains('active');
+    if (!polling && window.pywebview?.api?.get_levels && active) {
+      polling = true;
+      try {
+        const L = await window.pywebview.api.get_levels();
+        bands = L.bands; outLvl = L.out; inLvl = L.in;
+        if (IS_MINI && L.state && L.state !== currentState) {
+          setState(L.state);
+        }
+      } catch (_) {} finally {
+        polling = false;
+      }
+    }
+    const lowPower = document.hidden || currentState === 'SLEEPING';
+    const nextMs = IS_MINI
+      ? (document.hidden ? 600 : (currentState === 'SPEAKING' ? 85 : (currentState === 'SLEEPING' ? 350 : 200)))
+      : (lowPower ? 250 : 50);
+    setTimeout(pollLevels, nextMs);
+  }
+
+  /* ── 3B parçacık dağ (01 VOICE SPECTRUM) ───────────── */
+  const ROWS = 36, COLS = 76; // 2736 nokta (<= 3000 performans limiti)
+  const CORAL_QUOTA = Math.floor(ROWS * COLS * 0.05);
+  const ATTACK_TAU = 0.080;   // ~80ms hızlı yükseliş
+  const RELEASE_TAU = 0.300;  // ~300ms yumuşak sönüm
+  const STEP_INTERVAL = 1 / 30;
+  const TIER_ALPHAS = [null, 0.22, 0.36, 0.54, 0.74, 0.90];
+
+  const history = [];
+  const smoothCols = new Float32Array(COLS);
+  const histBins = new Uint16Array(256);
+  const tierBuckets = [[], [], [], [], [], []];
+  const fgPeaks = [];
+  const coralPeaks = [];
+  const outHist = new Array(240).fill(0);
+
+  let terrain, tctx, strip, sctx, isoCanvas, ictx, dpr = 1;
+  let lastRenderTs = 0, stepAccum = 0;
+  let smoothOut = 0, smoothIn = 0;
+  let lastIsoStroke = '';
+
+  function buildIsoGrid(strokeColor) {
+    if (!isoCanvas) {
+      isoCanvas = document.createElement('canvas');
+      ictx = isoCanvas.getContext('2d');
+    }
+    isoCanvas.width = terrain.width;
+    isoCanvas.height = terrain.height;
+    lastIsoStroke = strokeColor;
+    const W = isoCanvas.width, H = isoCanvas.height;
+    ictx.clearRect(0, 0, W, H);
+    const dx = 44 * dpr;
+    const slope = Math.tan(Math.PI / 6);
+    const dy = dx * slope;
+    const stepY = dy * 2;
+    const cx = W * 0.5, cy = H * 0.5;
+    ictx.strokeStyle = strokeColor;
+    ictx.lineWidth = Math.max(1, Math.round(dpr));
+    ictx.beginPath();
+    const minY = -W * slope - stepY, maxY = H + W * slope + stepY;
+    for (let k = Math.floor((minY - cy) / stepY); k <= Math.ceil((maxY - cy) / stepY); k++) {
+      const yMid = cy + k * stepY;
+      ictx.moveTo(0, yMid - cx * slope);
+      ictx.lineTo(W, yMid + (W - cx) * slope);
+      ictx.moveTo(0, yMid + cx * slope);
+      ictx.lineTo(W, yMid - (W - cx) * slope);
+    }
+    const maxJ = Math.ceil(cx / dx) + 1;
+    for (let j = -maxJ; j <= maxJ; j++) {
+      const xPos = Math.floor(cx + j * dx) + 0.5;
+      if (xPos >= 0 && xPos <= W) {
+        ictx.moveTo(xPos, 0);
+        ictx.lineTo(xPos, H);
+      }
+    }
+    ictx.stroke();
+  }
+
+  function resizeCanvases() {
+    dpr = window.devicePixelRatio || 1;
+    for (const c of [terrain, strip]) {
+      if (!c) continue;
+      const r = c.getBoundingClientRect();
+      c.width = Math.max(10, Math.floor(r.width * dpr));
+      c.height = Math.max(10, Math.floor(r.height * dpr));
+    }
+    lastIsoStroke = '';
+  }
+  window.addEventListener('resize', resizeCanvases);
+
+  function sineNoise(u, t) {
+    return (
+      Math.sin(u * 8.8 + t * 0.42) +
+      0.5 * Math.sin(u * 18.2 - t * 0.29 + 1.3) +
+      0.25 * Math.sin(u * 33.3 + t * 0.19 + 2.7)
+    ) / 1.75;
+  }
+
+  function computeWaveRow(row, timeSec, idleOnly) {
+    const breath = 0.5 + 0.5 * Math.sin((timeSec * Math.PI * 2) / 8.0);
+    const idleAmp = (currentState === 'SLEEPING' ? 0.045 : 0.075) * (0.45 + 0.55 * breath);
+    for (let x = 0; x < COLS; x++) {
+      const u = x / (COLS - 1);
+      const d = Math.abs(u - 0.5) * 2;
+      const env = Math.pow(1 - d, 1.55);
+      const nVal = 0.5 + 0.5 * sineNoise(u, timeSec);
+      const idleVal = env * idleAmp * (0.35 + 0.65 * nVal);
+      row[x] = idleOnly ? Math.min(1, idleVal) : Math.min(1, idleVal + smoothCols[x]);
+    }
+  }
+
+  function initHistory(timeSec) {
+    history.length = 0;
+    for (let r = 0; r < ROWS; r++) {
+      const row = new Float32Array(COLS);
+      computeWaveRow(row, timeSec - (ROWS - 1 - r) * STEP_INTERVAL, true);
+      history.push(row);
+    }
+  }
+
+  function isLiveVoiceActive() {
+    if (currentState === 'SPEAKING') return true;
+    return currentState === 'AWAKE' && (smoothOut > 0.02 || (!isMuted && smoothIn > 0.02));
+  }
+
+  function buildFrame(dt, timeSec) {
+    const atkCoeff = 1 - Math.exp(-dt / ATTACK_TAU);
+    const relCoeff = 1 - Math.exp(-dt / RELEASE_TAU);
+    const rawIn = isMuted ? 0 : inLvl;
+    smoothOut += (outLvl - smoothOut) * (outLvl > smoothOut ? atkCoeff : relCoeff);
+    smoothIn += (rawIn - smoothIn) * (rawIn > smoothIn ? atkCoeff : relCoeff);
+
+    const speaking = outLvl > 0.015;
+    const listening = !speaking && currentState === 'AWAKE' && !isMuted && inLvl > 0.012;
+
+    for (let x = 0; x < COLS; x++) {
+      const u = x / (COLS - 1);
+      const d = Math.abs(u - 0.5) * 2;
+      const env = Math.pow(1 - d, 1.55);
+      let targetVoice = 0;
+      if (speaking) {
+        const bf = d * (BANDS - 1);
+        const b0 = Math.floor(bf);
+        const b1 = Math.min(BANDS - 1, b0 + 1);
+        const frac = bf - b0;
+        const bVal = bands[b0] * (1 - frac) + bands[b1] * frac;
+        targetVoice = bVal * (0.30 + 0.95 * env);
+      } else if (listening) {
+        targetVoice = inLvl * env * (0.50 + 0.32 * Math.sin(u * 14 + timeSec * 4.2) + 0.18 * Math.sin(u * 27 - timeSec * 6.3));
+      }
+      const k = targetVoice > smoothCols[x] ? atkCoeff : relCoeff;
+      smoothCols[x] += (targetVoice - smoothCols[x]) * k;
+    }
+
+    stepAccum += dt;
+    let shifts = Math.min(2, Math.floor(stepAccum / STEP_INTERVAL));
+    if (shifts > 0) stepAccum -= shifts * STEP_INTERVAL;
+    while (shifts > 0) {
+      const recycled = history.shift();
+      computeWaveRow(recycled, timeSec, false);
+      history.push(recycled);
+      shifts--;
+    }
+    computeWaveRow(history[ROWS - 1], timeSec, false);
+  }
+
+  function drawSkyVisuals(W, H, horizon, timeSec, active, theme) {
+    const cx = Math.floor(W * 0.5) + 0.5;
+    const cy = Math.floor(horizon * 0.50) + 0.5;
+    const r = Math.max(14 * dpr, Math.min(26 * dpr, horizon * 0.22)) + smoothOut * 3 * dpr;
+
+    // Seyrek yatay/dikey kılavuz çizgileri
+    tctx.strokeStyle = theme.rgbaFg(0.055);
+    tctx.lineWidth = Math.max(1, Math.round(dpr));
+    tctx.beginPath();
+    const gy1 = Math.floor(horizon * 0.34) + 0.5;
+    const gy2 = Math.floor(horizon * 0.68) + 0.5;
+    tctx.moveTo(0, gy1); tctx.lineTo(W, gy1);
+    tctx.moveTo(0, gy2); tctx.lineTo(W, gy2);
+
+    const gx1 = Math.floor(W * 0.24) + 0.5;
+    const gx3 = Math.floor(W * 0.76) + 0.5;
+    tctx.moveTo(gx1, 0); tctx.lineTo(gx1, H * 0.88);
+    tctx.moveTo(gx3, 0); tctx.lineTo(gx3, H * 0.88);
+    tctx.moveTo(cx, 12 * dpr); tctx.lineTo(cx, Math.max(12 * dpr, cy - r * 1.55));
+    tctx.moveTo(cx, cy + r * 1.55); tctx.lineTo(cx, horizon);
+    tctx.stroke();
+
+    // Kılavuz kesişim artıları
+    tctx.strokeStyle = theme.rgbaFg(0.11);
+    const arm = 3.5 * dpr;
+    tctx.beginPath();
+    for (const gx of [gx1, gx3]) {
+      for (const gy of [gy1, gy2]) {
+        tctx.moveTo(gx - arm, gy); tctx.lineTo(gx + arm, gy);
+        tctx.moveTo(gx, gy - arm); tctx.lineTo(gx, gy + arm);
+      }
+    }
+    tctx.stroke();
+
+    // Ufuk çizgisi (%10 opaklık) + ufuk kertikleri
+    const hy = Math.floor(horizon) + 0.5;
+    tctx.strokeStyle = theme.rgbaFg(0.10);
+    tctx.beginPath();
+    tctx.moveTo(0, hy); tctx.lineTo(W, hy);
+    tctx.stroke();
+
+    tctx.strokeStyle = theme.rgbaFg(0.14);
+    tctx.beginPath();
+    for (let i = 1; i < 12; i++) {
+      const tx = Math.floor((W * i) / 12) + 0.5;
+      tctx.moveTo(tx, hy - 3 * dpr);
+      tctx.lineTo(tx, hy + (i === 6 ? 5 : 3) * dpr);
+    }
+    tctx.stroke();
+
+    // Reticle (daire + artı)
+    tctx.strokeStyle = theme.rgbaFg(0.16);
+    tctx.beginPath();
+    tctx.arc(cx, cy, r, 0, Math.PI * 2);
+    tctx.stroke();
+
+    const rot = timeSec * 0.25;
+    tctx.strokeStyle = theme.rgbaFg(0.11);
+    tctx.beginPath();
+    tctx.arc(cx, cy, r * 0.64, rot, rot + Math.PI * 0.65);
+    tctx.moveTo(cx + Math.cos(rot + Math.PI) * r * 0.64, cy + Math.sin(rot + Math.PI) * r * 0.64);
+    tctx.arc(cx, cy, r * 0.64, rot + Math.PI, rot + Math.PI * 1.65);
+    tctx.stroke();
+
+    tctx.strokeStyle = theme.lineStr;
+    tctx.beginPath();
+    tctx.moveTo(cx - r * 1.42, cy); tctx.lineTo(cx - r * 0.42, cy);
+    tctx.moveTo(cx + r * 0.42, cy); tctx.lineTo(cx + r * 1.42, cy);
+    tctx.moveTo(cx, cy - r * 1.42); tctx.lineTo(cx, cy - r * 0.42);
+    tctx.moveTo(cx, cy + r * 0.42); tctx.lineTo(cx, cy + r * 1.42);
+    tctx.stroke();
+
+    // Reticle merkez noktası (yalnızca aktif/canlıyken mercan)
+    if (active) {
+      tctx.save();
+      tctx.fillStyle = theme.accentStr;
+      tctx.shadowColor = theme.accentShadowStr;
+      tctx.shadowBlur = theme.isLight ? (2 * dpr) : Math.min(8, Math.max(4, 4.5 * dpr));
+      tctx.beginPath();
+      tctx.arc(cx, cy, 1.8 * dpr, 0, Math.PI * 2);
+      tctx.fill();
+      tctx.restore();
+    } else {
+      tctx.fillStyle = theme.rgbaFg(0.36);
+      tctx.beginPath();
+      tctx.arc(cx, cy, 1.5 * dpr, 0, Math.PI * 2);
+      tctx.fill();
+    }
+  }
+
+  function flushDotBucket(pts) {
+    if (!pts.length) return;
+    tctx.beginPath();
+    for (let i = 0; i < pts.length; i += 3) {
+      const sz = pts[i + 2];
+      tctx.rect(pts[i] - sz * 0.5, pts[i + 1] - sz * 0.5, sz, sz);
+    }
+    tctx.fill();
+  }
+
+  function drawTerrain(timeSec, theme) {
+    if (!tctx) return;
+    if (terrain.width < 40 || strip.width < 40) resizeCanvases();
+    const W = terrain.width, H = terrain.height;
+    tctx.clearRect(0, 0, W, H);
+
+    // Arka plan: çok soluk (%4) izometrik tel kafes ızgara
+    const isoStroke = theme.rgbaFg(0.04);
+    if (!isoCanvas || isoCanvas.width !== W || isoCanvas.height !== H || lastIsoStroke !== isoStroke) {
+      buildIsoGrid(isoStroke);
+    }
+    tctx.drawImage(isoCanvas, 0, 0);
+
+    const n = history.length;
+    const horizon = H * 0.34, front = H * 0.93;
+    const active = isLiveVoiceActive();
+
+    drawSkyVisuals(W, H, horizon, timeSec, active, theme);
+
+    // Pass 1: Histogram ile tepe ve en yüksek %5 eşiği belirle
+    histBins.fill(0);
+    let maxV = 0;
+    for (let r = 0; r < n; r++) {
+      const row = history[r];
+      for (let x = 0; x < COLS; x++) {
+        const v = row[x];
+        if (v > maxV) maxV = v;
+        const b = Math.min(255, (v * 255) | 0);
+        histBins[b]++;
+      }
+    }
+
+    const coralEnabled = active && maxV > 0.16;
+    let coralBin = 256;
+    let peakBin = 256;
+    if (coralEnabled) {
+      let acc = 0;
+      const minCoralBin = Math.round(0.16 * 255);
+      for (let b = 255; b >= minCoralBin; b--) {
+        acc += histBins[b];
+        if (acc >= CORAL_QUOTA) {
+          coralBin = b;
+          break;
+        }
+      }
+      if (coralBin === 256 && acc > 0) coralBin = minCoralBin;
+      peakBin = Math.max(Math.round(0.11 * 255), coralBin - 28);
+    } else {
+      peakBin = Math.max(24, Math.round(Math.max(0.08, maxV) * 0.92 * 255));
+    }
+
+    const normDiv = coralEnabled
+      ? Math.max(0.16, coralBin / 255)
+      : Math.max(0.14, maxV * 1.15);
+
+    for (let t = 0; t < 6; t++) tierBuckets[t].length = 0;
+    fgPeaks.length = 0;
+    coralPeaks.length = 0;
+
+    // Pass 2: Perspektif noktaları yükseklik gruplarına ayır
+    for (let r = 0; r < n; r++) {
+      const z = n > 1 ? r / (n - 1) : 1;
+      const yBase = horizon + Math.pow(z, 1.32) * (front - horizon);
+      const spread = 0.56 + 0.42 * z;
+      const hScale = (0.34 + 0.66 * z) * H * 0.56;
+      const row = history[r];
+      const baseSize = (0.85 + 0.35 * z) * dpr;
+
+      for (let x = 0; x < COLS; x++) {
+        const u = x / (COLS - 1) - 0.5;
+        const px = W * 0.5 + u * W * spread;
+        const v = row[x];
+        const py = yBase - v * hScale;
+        const t = Math.pow(v, 0.85);
+        const size = baseSize + t * (1.85 + 0.65 * z) * dpr;
+        const b = Math.min(255, (v * 255) | 0);
+
+        if (coralEnabled && (b > coralBin || (b === coralBin && (coralPeaks.length / 3) < CORAL_QUOTA))) {
+          coralPeaks.push(px, py, size * 1.08);
+        } else if (b >= peakBin && v > 0.055) {
+          fgPeaks.push(px, py, size);
+        } else {
+          let tier = Math.floor(Math.min(0.999, v / normDiv) * 6);
+          if (v <= 0.022) tier = 0;
+          tierBuckets[tier].push(px, py, size);
+        }
+      }
+    }
+
+    // Taban (--dot-base) + artan --fg ton grupları (shadow yok)
+    tctx.shadowBlur = 0;
+    tctx.shadowColor = 'transparent';
+    for (let ti = 0; ti < 6; ti++) {
+      if (!tierBuckets[ti].length) continue;
+      tctx.fillStyle = ti === 0 ? theme.dotBaseStr : theme.rgbaFg(TIER_ALPHAS[ti]);
+      flushDotBucket(tierBuckets[ti]);
+    }
+
+    // Tepe noktaları: --fg + koyuda hafif glow (4-8px), açıkta hafif gölge (2px)
+    if (fgPeaks.length) {
+      tctx.save();
+      tctx.fillStyle = theme.fgStr;
+      tctx.shadowColor = theme.peakShadowStr;
+      tctx.shadowBlur = theme.isLight ? (2 * dpr) : Math.min(8, Math.max(4, 5 * dpr));
+      flushDotBucket(fgPeaks);
+      tctx.restore();
+    }
+
+    // En yüksek %5 nokta: --accent + koyuda glow (4-8px), açıkta hafif gölge (2px)
+    if (coralPeaks.length) {
+      tctx.save();
+      tctx.fillStyle = theme.accentStr;
+      tctx.shadowColor = theme.accentShadowStr;
+      tctx.shadowBlur = theme.isLight ? (2 * dpr) : Math.min(8, Math.max(4, 7 * dpr));
+      flushDotBucket(coralPeaks);
+      tctx.restore();
+    }
+  }
+
+  function drawStrip(theme) {
+    if (!sctx) return;
+    const W = strip.width, H = strip.height;
+    sctx.clearRect(0, 0, W, H);
+    const active = isLiveVoiceActive();
+
+    // Sol: anlık bant çubukları (nokta matris)
+    const barW = W * 0.42, step = barW / BANDS;
+    for (let i = 0; i < BANDS; i++) {
+      const v = bands[i] || 0;
+      const dots = Math.max(1, Math.round(v * 12));
+      for (let j = 0; j < dots; j++) {
+        if (j === dots - 1) {
+          sctx.fillStyle = (active && v > 0.72) ? theme.accentStr : theme.fgStr;
+        } else {
+          sctx.fillStyle = j === 0 ? theme.dotBaseStr : theme.rgbaFg(0.42);
+        }
+        sctx.fillRect(i * step + step * 0.25, H - 6 * dpr - j * 4.6 * dpr, Math.max(1, step * 0.5), 2 * dpr);
+      }
+    }
+
+    // Sağ: seviye zaman çizelgesi
+    outHist.push(Math.max(smoothOut, isMuted ? 0 : smoothIn * 0.6));
+    outHist.shift();
+    const x0 = W * 0.47, w = W - x0;
+    sctx.fillStyle = theme.rgbaFg(0.08);
+    sctx.fillRect(x0, H - 6 * dpr, w, 1);
+    for (let i = 0; i < outHist.length; i++) {
+      const v = outHist[i];
+      const px = x0 + (i / (outHist.length - 1)) * w;
+      const py = H - 6 * dpr - v * (H - 14 * dpr);
+      const isLead = i === outHist.length - 1;
+      if (isLead && active) {
+        sctx.save();
+        sctx.fillStyle = theme.accentStr;
+        sctx.shadowColor = theme.accentShadowStr;
+        sctx.shadowBlur = theme.isLight ? (2 * dpr) : Math.min(8, Math.max(4, 5 * dpr));
+        sctx.fillRect(px - 1.2 * dpr, py - 1.2 * dpr, 2.8 * dpr, 2.8 * dpr);
+        sctx.restore();
+      } else {
+        sctx.fillStyle = theme.rgbaFg((0.16 + 0.74 * (i / outHist.length)).toFixed(3));
+        sctx.fillRect(px, py, 1.6 * dpr, 1.6 * dpr);
+      }
+    }
+  }
+
+  function updateHud() {
+    const db = outLvl > 0.002 ? (20 * Math.log10(outLvl)).toFixed(1) : '-∞';
+    document.getElementById('hud-db').textContent = db;
+    document.getElementById('hud-in').textContent = isMuted ? 'MUTED' : Math.round(inLvl * 100) + '%';
+    let pk = 0;
+    for (let i = 1; i < BANDS; i++) if (bands[i] > bands[pk]) pk = i;
+    const hz = Math.round(80 * Math.pow(12000 / 80, pk / (BANDS - 1)));
+    document.getElementById('hud-peak').textContent = outLvl > 0.02 ? (hz >= 1000 ? (hz / 1000).toFixed(1) + ' kHz' : hz + ' Hz') : '—';
+  }
+
+  /* ── Küçük kart animasyonları ──────────────────────── */
+  let lastRobotState = '', lastBlinkTs = 0, isBlinking = false, lastMouthH = -1;
+  const MOUTH_BAR_WEIGHTS = [0.48, 0.82, 1.0, 0.82, 0.48];
+  const MOUTH_BAR_PHASES = [0.0, 1.1, 2.2, 1.1, 0.0];
+
+  function handleRobotPhotoError(img) {
+    img.onerror = null;
+    img.src = 'vince.ico';
+  }
+
+  function resetSpeakingVisuals() {
+    const rig = document.getElementById('robot-rig');
+    if (rig) {
+      rig.style.setProperty('--speak-bob', '0px');
+      rig.style.setProperty('--speak-tilt', '0deg');
+    }
+    const box = document.getElementById('robot-mouth-box');
+    if (box) { box.setAttribute('x', '26'); box.setAttribute('y', '84'); box.setAttribute('width', '28'); box.setAttribute('height', '5'); }
+    for (let i = 0; i < 5; i++) {
+      const bar = document.getElementById('rmb-' + i);
+      if (bar) { bar.setAttribute('y', '85.5'); bar.setAttribute('height', '2'); }
+    }
+    const iris = document.getElementById('robot-iris-ring');
+    if (iris) iris.setAttribute('r', '9');
+    const waves = document.getElementById('robot-speak-waves');
+    if (waves) waves.style.opacity = '0';
+  }
+
+  function mapRobotState(st) {
+    const s = String(st || '').toUpperCase();
+    if (s === 'SLEEPING' || s === 'SLEEP') return 'sleep';
+    if (s === 'SPEAKING') return 'speaking';
+    if (s === 'AWAKE' || s === 'LISTENING') return 'listening';
+    return 'standby';
+  }
+
+  function updateFaceVisual(timeSec) {
+    const stage = document.getElementById('face');
+    if (!stage) return;
+    const mapped = mapRobotState(currentState);
+
+    if (mapped !== lastRobotState) {
+      lastRobotState = mapped;
+      stage.className = 'robot-stage state-' + mapped;
+      const card = document.querySelector('.card[data-card="agent"]');
+      if (card) card.classList.toggle('is-sleep', mapped === 'sleep');
+      isBlinking = false;
+      lastBlinkTs = timeSec;
+      lastMouthH = -1;
+      if (mapped !== 'speaking') resetSpeakingVisuals();
+    }
+
+    if (mapped === 'standby') {
+      const elapsed = timeSec - lastBlinkTs;
+      if (!isBlinking && elapsed >= 6.0) {
+        isBlinking = true;
+        stage.classList.add('is-blinking');
+      } else if (isBlinking && elapsed >= 6.16) {
+        isBlinking = false;
+        lastBlinkTs = timeSec;
+        stage.classList.remove('is-blinking');
+      }
+    } else if (mapped === 'speaking') {
+      const lvl = Math.min(1, Math.max(0, Math.max(smoothOut, outLvl) * 1.55));
+
+      const rig = document.getElementById('robot-rig');
+      if (rig) {
+        rig.style.setProperty('--speak-bob', (-1 - lvl * 2.2).toFixed(2) + 'px');
+        rig.style.setProperty('--speak-tilt', (Math.sin(timeSec * 8.5) * lvl * 1.6).toFixed(2) + 'deg');
+      }
+
+      const iris = document.getElementById('robot-iris-ring');
+      if (iris) iris.setAttribute('r', (7.5 + lvl * 3.8).toFixed(2));
+
+      const waves = document.getElementById('robot-speak-waves');
+      if (waves) waves.style.opacity = lvl > 0.30 ? '1' : '0';
+
+      const h = Math.round((4 + lvl * 6.5) * 2) / 2;
+      const box = document.getElementById('robot-mouth-box');
+      if (h !== lastMouthH && box) {
+        lastMouthH = h;
+        const w = Math.round(26 + lvl * 4);
+        box.setAttribute('x', String(Math.round((40 - w * 0.5) * 10) / 10));
+        box.setAttribute('y', String(Math.round((88 - h * 0.5) * 10) / 10));
+        box.setAttribute('width', String(w));
+        box.setAttribute('height', String(h));
+      }
+      for (let i = 0; i < 5; i++) {
+        const bar = document.getElementById('rmb-' + i);
+        if (!bar) continue;
+        const mod = 0.68 + 0.32 * Math.abs(Math.sin(timeSec * 16 + MOUTH_BAR_PHASES[i]));
+        const bh = Math.max(1.6, Math.min(h - 1.6, lvl * h * MOUTH_BAR_WEIGHTS[i] * mod));
+        bar.setAttribute('y', (88 - bh * 0.5).toFixed(2));
+        bar.setAttribute('height', bh.toFixed(2));
+      }
+    }
+  }
+
+  function drawVinyl(timeSec, theme) {
+    const vinylKey = `${theme.fgStr}|${theme.accentStr}|${theme.accentShadowStr}`;
+    if (!isMusicPlaying && !vinylDirty && vinylKey === lastVinylKey) return;
+    vinylDirty = false;
+    lastVinylKey = vinylKey;
+    const c = document.getElementById('vinyl'); if (!c) return;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const cx = 42, cy = 42;
+    const phase = isMusicPlaying ? ((timeSec * Math.PI * 2) / 1.2) : 0; // ~1.2 sn nabız periyodu
+    const pulse = isMusicPlaying ? (0.5 + 0.5 * Math.sin(phase)) : 0;
+
+    [10, 18, 26, 34, 40].forEach((rad, idx) => {
+      const n = 8 + idx * 7;
+      const r = isMusicPlaying ? (rad + Math.sin(phase - idx * 0.55) * 1.4) : rad;
+      const alpha = isMusicPlaying
+        ? ((idx === 4 ? 0.24 : 0.58) + 0.24 * pulse)
+        : (idx === 4 ? 0.24 : 0.65);
+      ctx.fillStyle = theme.rgbaFg(alpha.toFixed(3));
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI * 2 * i / n;
+        ctx.fillRect(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1, 2, 2);
+      }
+    });
+
+    ctx.save();
+    ctx.fillStyle = theme.accentStr;
+    ctx.shadowColor = theme.accentShadowStr;
+    ctx.shadowBlur = theme.isLight ? 2 : (isMusicPlaying ? (4 + pulse * 5) : 3);
+    ctx.beginPath();
+    ctx.arc(cx, cy, isMusicPlaying ? (3.5 + pulse * 1.1) : 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ── Ana render döngüsü (60 FPS, gizli/SLEEP'te 15 FPS) ── */
+  function frameLoop(now) {
+    const lowPower = document.hidden || currentState === 'SLEEPING';
+    const minInterval = lowPower ? (1000 / 15 - 2) : (1000 / 64);
+    if (lastRenderTs && (now - lastRenderTs) < minInterval) {
+      requestAnimationFrame(frameLoop);
+      return;
+    }
+    const rawDt = lastRenderTs ? (now - lastRenderTs) / 1000 : (1 / 60);
+    lastRenderTs = now;
+    const dt = Math.min(0.1, Math.max(0.001, rawDt));
+
+    if (IS_MINI) {
+      const timeSec = now * 0.001;
+      const atkCoeff = 1 - Math.exp(-dt / ATTACK_TAU);
+      const relCoeff = 1 - Math.exp(-dt / RELEASE_TAU);
+      smoothOut += (outLvl - smoothOut) * (outLvl > smoothOut ? atkCoeff : relCoeff);
+      updateFaceVisual(timeSec);
+    } else if (document.getElementById('live-view').classList.contains('active')) {
+      const timeSec = now * 0.001;
+      const theme = readThemeColors();
+      buildFrame(dt, timeSec);
+      drawTerrain(timeSec, theme);
+      drawStrip(theme);
+      updateHud();
+      updateFaceVisual(timeSec);
+      drawVinyl(timeSec, theme);
+    }
+    requestAnimationFrame(frameLoop);
+  }
+
+  setInterval(() => {
+    if (!IS_MINI && !document.hidden && document.getElementById('live-view').classList.contains('active')) refreshStats();
+  }, 8000);
+
+  setInterval(() => {
+    if (!IS_MINI && !document.hidden && document.getElementById('live-view').classList.contains('active')) refreshSpotify(false);
+  }, 5000);
+
+  window.onVinceEvent = function (kind, text) {
+    if (kind === 'theme') {
+      applyTheme(text, false);
+      try { localStorage.setItem(THEME_STORAGE_KEY, text === 'light' ? 'light' : 'dark'); } catch (_) {}
+      return;
+    }
+    if (kind === 'state') {
+      setState(text);
+      if (!IS_MINI) refreshStats();
+    } else if (kind === 'mode') {
+      setAgentMode(text, '');
+    } else if (kind === 'snap') {
+      if (agentMode !== 'work') setAgentMode('work', text);
+      else updateSnapBadge(text);
+    } else if (kind === 'mute') {
+      setMuted(text === '1');
+    } else if (IS_MINI) {
+      return;
+    } else if (kind === 'wellness') {
+      try { updateFocusBadge(JSON.parse(text)); } catch (_) {}
+    } else if (kind === 'confirm_req') {
+      showConfirmBanner(text);
+    } else if (kind === 'confirm_done') {
+      if (activeConfirmId === String(text || '')) hideConfirmBanner();
+    } else {
+      addMessage(kind, text);
+      if (kind === 'tool') {
+        const low = String(text || '').toLowerCase();
+        if (low.includes('spotify') || low.includes('müzik')) {
+          if (low.includes('durdur') || low.includes('duraklat') || low.includes('pause')) setMusicPlaying(false);
+          else if (low.includes('çalıyor') || low.includes('devam') || low.includes('oynatılıyor') || low.includes('oynatma denendi')) setMusicPlaying(true);
+          setTimeout(() => refreshSpotify(true), 800);
+        }
+        if (low.startsWith('todo:') && isDrawerOpen() && activeDrawerTab === 'todos') loadTodos();
+        if (low.startsWith('remember:') && isDrawerOpen() && activeDrawerTab === 'hafiza') loadDrawerFile('hafiza');
+      }
+    }
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (IS_MINI) return;
+    if (e.key === 'Escape') {
+      if (activeConfirmId) { e.preventDefault(); resolveConfirm(false); }
+      else if (isChatSearchOpen()) { e.preventDefault(); toggleChatSearch(false); }
+      else if (isDrawerOpen()) { e.preventDefault(); closeDrawer(); }
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const t0 = performance.now() * 0.001;
+    if (IS_MINI) {
+      document.body.classList.add('is-mini');
+      const faceEl = document.getElementById('face');
+      const slot = document.getElementById('mini-face-slot');
+      if (faceEl && slot) slot.appendChild(faceEl);
+      updateFaceVisual(t0);
+      pollLevels();
+      requestAnimationFrame(frameLoop);
+      return;
+    }
+    terrain = document.getElementById('terrain'); tctx = terrain.getContext('2d');
+    strip = document.getElementById('strip'); sctx = strip.getContext('2d');
+    updateThemeButtons(document.documentElement.dataset.theme || getSystemTheme());
+    setMuted(false);
+    syncVadSlider();
+    syncGestureSlider();
+    const cmdInp = document.getElementById('cmd-input');
+    if (cmdInp) {
+      cmdInp.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp') {
+          if (cmdHistory.length && cmdHistIdx > 0) {
+            e.preventDefault();
+            cmdHistIdx--;
+            cmdInp.value = cmdHistory[cmdHistIdx] || '';
+          }
+        } else if (e.key === 'ArrowDown') {
+          if (cmdHistIdx < cmdHistory.length - 1) {
+            e.preventDefault();
+            cmdHistIdx++;
+            cmdInp.value = cmdHistory[cmdHistIdx] || '';
+          } else if (cmdHistIdx === cmdHistory.length - 1) {
+            e.preventDefault();
+            cmdHistIdx = cmdHistory.length;
+            cmdInp.value = '';
+          }
+        }
+      });
+    }
+    initCardSelection();
+    initHistory(t0);
+    updateFaceVisual(t0);
+    drawVinyl(0, readThemeColors());
+    pollLevels();
+    requestAnimationFrame(frameLoop);
+  });
+
+  window.addEventListener('pywebviewready', async () => {
+    if (IS_MINI) {
+      try {
+        const snap = await window.pywebview?.api?.get_mini_snapshot?.();
+        if (snap) {
+          if (snap.theme === 'dark' || snap.theme === 'light') applyTheme(snap.theme, false);
+          if (snap.state) setState(snap.state);
+          if (snap.mode) setAgentMode(snap.mode, '');
+          setMuted(!!snap.muted);
+        }
+      } catch (_) {}
+      return;
+    }
+    const s = await loadSettings();
+    if (!getSavedTheme() && (s.theme === 'dark' || s.theme === 'light')) {
+      applyTheme(s.theme, false);
+      try { localStorage.setItem(THEME_STORAGE_KEY, s.theme); } catch (_) {}
+    }
+    if (s.has_gemini) {
+      showView('live-view');
+      await loadChatHistory();
+      refreshStats();
+      refreshSpotify(false);
+      await window.pywebview.api.start_vince();
+    } else {
+      canCancelSettings = false;
+      switchSetupTab('api');
+      showView('setup-view');
+    }
+  });
+</script>
+</body>
+</html>

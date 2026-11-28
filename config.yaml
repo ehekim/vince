@@ -1,0 +1,110 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Vince Assistant — Merkezi Yapılandırma
+# ═══════════════════════════════════════════════════════════════════════════════
+
+gemini:
+  model: gemini-3.1-flash-live-preview   # veya "auto"
+  voice: Puck                            # Puck | Charon | Kore | Fenrir | Aoede
+  barge_in: false                        # Kulaklık kullanıyorsan true yap (araya girme)
+  echo_tail_s: 0.45                      # Hoparlör yankı sönümleme payı (sn)
+  google_search: false                   # Free tier'da false kalmalı; Billing bağlarsan true yap
+  sleep_mode:
+    enabled: true                        # true = uyandırma kelimesine kadar 0 Gemini kredisi
+    idle_timeout_s: 90                   # Bu kadar sn sessizlikte tekrar uyur
+    sleep_phrases:
+      - uyku modu
+      - uyu
+      - uyuyabilirsin
+      - görüşürüz
+      - şimdilik bu kadar
+
+wakeword:
+  primary: vince
+  variants:
+    - vince
+    - vins
+    - wince
+  phrases:
+    - Uyan
+    - İşimiz Var
+
+gestures:
+  enabled: true                          # true = uyurken 2x alkışla Çalışma Modu + şıklatmayla uygulama açma
+  sensitivity: 0.60                      # 0.20 (katı) .. 0.95 (hassas)
+  clap_min_gap_s: 0.14
+  clap_max_gap_s: 0.75
+  snap_cooldown_s: 0.65
+  work_voice: null                       # Opsiyonel (ör. Charon, Fenrir); null = seçili ses
+  snap_apps:
+    - spotify
+    - antigravity
+    - firefox
+  auto_tile: true                        # Çalışma Modunda 3. şıklatmadan sonra pencereleri otomatik dizer
+  tile_left_ratio: 0.65                  # Sol ana pencere (Antigravity) genişlik oranı
+
+routines:
+  city: İstanbul                         # Günaydın rutini varsayılan hava durumu şehri
+  custom: {}                             # Özel makrolar: isim -> [{tool: ..., args: {...}}]
+
+camera:
+  enabled: false                         # true yapınca 1 veya 2 kameradan canlı görüntü akar
+  indices: [0]                           # Tek kamera: [0] | Çift kamera: [0, 1]
+  fps: 1.0
+  width: 640
+
+audio:
+  sample_rate: 16000
+  chunk_ms: 32
+  channels: 1
+  input_device: null                     # null = varsayılan mikrofon
+  output_device: null                    # null = varsayılan hoparlör
+  sfx_enabled: true                      # Uyanma / Çalışma Modu / şıklatma / uyku ses efektleri
+
+vad:
+  threshold: 0.015
+  min_speech_ms: 180
+  max_silence_ms: 600
+  pre_buffer_ms: 250
+  max_utterance_s: 3.5                   # Uyku modunda STT'ye gidecek en uzun konuşma süresi (sn)
+
+stt:
+  backend: auto                          # auto (EVREN varsa onu, yoksa yerel faster-whisper kullanır)
+  language: tr
+  model_size: base                       # Yerel Whisper: tiny | base | small
+  device: cpu
+  compute_type: int8
+  evren_model: qwen3-asr-1.7b
+
+robot:
+  mode: mock                             # mock | serial (Arduino / ESP32)
+  port: COM3
+  baud: 115200
+
+safety:
+  max_speed: 255
+  max_duration_ms: 5000
+  servo_angle_min: 0
+  servo_angle_max: 180
+  confirm_critical_tools: true
+  confirm_timeout_s: 5
+
+logging:
+  level: INFO
+  file: data/vince.log
+
+ui:
+  theme: null
+  minimize_to_tray: true
+  mini_widget_on_minimize: true
+  mini_widget_size: 168
+  hotkey: Ctrl+Shift+V
+  autostart: false
+  start_minimized: false
+
+wellness:
+  enabled: true
+  break_interval_min: 50
+  idle_reset_min: 3
+  battery_warn_pct: 20
+  ram_warn_pct: 88
+  cooldown_min: 25
