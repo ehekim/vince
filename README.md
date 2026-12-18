@@ -152,7 +152,7 @@ pytest
 
 ---
 
-## Geliştirici Ekip
+## Geliştirici
 
 **Kocaeli Üniversitesi • FOİMYO — Robotik ve Yapay Zeka 2. Sınıf**
 
