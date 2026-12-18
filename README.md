@@ -157,6 +157,3 @@ pytest
 **Kocaeli Üniversitesi • FOİMYO — Robotik ve Yapay Zeka 2. Sınıf**
 
 - **Efe Soner Hekim**
-- **Adam Aouani**
-- **Yusuf Enes Erdoğan**
-- **İsmail Eren Çavuşoğlu**
