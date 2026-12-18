@@ -36,6 +36,9 @@ _vision_lock = threading.Lock()
 _vision_client: Any = None
 _vision_client_key: str = ""
 _preferred_vision_model: str | None = None
+_no_thinking_vision_models: set[str] = set()
+_vision_model_cooldown_until: dict[str, float] = {}
+_VISION_429_COOLDOWN_S = 90.0
 
 _BROWSER_PROCS = {"firefox", "chrome", "msedge", "brave", "opera"}
 
@@ -804,6 +807,34 @@ def _get_vision_client(key: str):
         return _vision_client
 
 
+def _build_vision_config(types_mod: Any, model: str, include_thinking: bool = True):
+    if not hasattr(types_mod, "GenerateContentConfig"):
+        return None
+    kwargs: dict[str, Any] = {
+        "temperature": 0.2,
+        "max_output_tokens": 450,
+    }
+    if include_thinking and hasattr(types_mod, "ThinkingConfig"):
+        if model.startswith("gemini-3") and hasattr(types_mod, "ThinkingLevel"):
+            kwargs["thinking_config"] = types_mod.ThinkingConfig(
+                thinking_level=types_mod.ThinkingLevel.MINIMAL
+            )
+        else:
+            kwargs["thinking_config"] = types_mod.ThinkingConfig(thinking_budget=0)
+    return types_mod.GenerateContentConfig(**kwargs)
+
+
+def _select_vision_models() -> list[str]:
+    pref = _preferred_vision_model
+    ordered = [pref, *(m for m in _VISION_MODELS if m != pref)] if pref else list(_VISION_MODELS)
+    now = time.monotonic()
+    with _vision_lock:
+        ready = [m for m in ordered if _vision_model_cooldown_until.get(m, 0.0) <= now]
+        if ready:
+            return ready
+        return sorted(ordered, key=lambda m: _vision_model_cooldown_until.get(m, 0.0))
+
+
 def see_screen(question: str = "") -> str:
     global _preferred_vision_model
     from PIL import Image, ImageGrab
@@ -838,15 +869,33 @@ def see_screen(question: str = "") -> str:
     )
 
     client = _get_vision_client(key)
-    pref = _preferred_vision_model
-    models = [pref, *(m for m in _VISION_MODELS if m != pref)] if pref else list(_VISION_MODELS)
+    models = _select_vision_models()
+    contents = [types.Part.from_bytes(data=jpg_bytes, mime_type="image/jpeg"), prompt]
     last_err: Exception | None = None
     for model in models:
+        use_thinking = model not in _no_thinking_vision_models
         try:
-            resp = client.models.generate_content(
-                model=model,
-                contents=[types.Part.from_bytes(data=jpg_bytes, mime_type="image/jpeg"), prompt],
-            )
+            gen_cfg = _build_vision_config(types, model, include_thinking=use_thinking)
+            try:
+                resp = (
+                    client.models.generate_content(model=model, contents=contents, config=gen_cfg)
+                    if gen_cfg is not None
+                    else client.models.generate_content(model=model, contents=contents)
+                )
+            except TypeError:
+                resp = client.models.generate_content(model=model, contents=contents)
+            except Exception as e:  # noqa: BLE001
+                err_low = str(e).lower()
+                if use_thinking and ("thinking" in err_low or "400" in err_low or "invalid_argument" in err_low):
+                    _no_thinking_vision_models.add(model)
+                    fallback_cfg = _build_vision_config(types, model, include_thinking=False)
+                    resp = (
+                        client.models.generate_content(model=model, contents=contents, config=fallback_cfg)
+                        if fallback_cfg is not None
+                        else client.models.generate_content(model=model, contents=contents)
+                    )
+                else:
+                    raise
             txt = (resp.text or "").strip()
             if txt:
                 _preferred_vision_model = model
@@ -854,6 +903,10 @@ def see_screen(question: str = "") -> str:
         except Exception as e:  # noqa: BLE001
             if model == _preferred_vision_model:
                 _preferred_vision_model = None
+            err_low = str(e).lower()
+            if "429" in err_low or "resource_exhausted" in err_low or "quota" in err_low:
+                with _vision_lock:
+                    _vision_model_cooldown_until[model] = time.monotonic() + _VISION_429_COOLDOWN_S
             last_err = e
     return f"Ekran analiz edilemedi: {last_err}"
 

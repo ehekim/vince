@@ -6,7 +6,7 @@ import re
 from typing import Any, Callable
 
 from vince.config import cfg, get_logger
-from vince.tools import desktop_agent, documents, hardware, internet, pc, routines, wellness
+from vince.tools import desktop_agent, documents, email_reader, embodiment, face_vision, hardware, internet, pc, routines, vision, wellness
 from vince.tools.productivity import scheduler, store
 
 logger = get_logger(__name__)
@@ -65,6 +65,8 @@ MAIN_LOOP_TOOLS = frozenset(
         "remember",
         "study_quiz",
         "focus_status",
+        "robot_vision",
+        "face_vision",
     }
 )
 
@@ -167,12 +169,18 @@ TOOLS_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "move",
-            "description": "Robot tekerleklerini hareket ettirir.",
+            "description": "Fiziksel robotun paletli gövdesini (ESP32-C3) tam hakimiyetle hareket ettirir: ileri/geri gider, sağa/sola döner, kullanıcıya yaklaşır (approach), geri çekilir (retreat), masada kısa keşif turu atar (patrol) veya özel sol/sağ PWM hızı uygular. Kendi inisiyatifinle özgürce kullan.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "direction": {"type": "string", "enum": ["forward", "back", "left", "right", "stop"]},
-                    "duration_ms": {"type": "integer", "description": "Hareket süresi (ms, maks 5000)"},
+                    "direction": {
+                        "type": "string",
+                        "enum": ["forward", "back", "left", "right", "spin_left", "spin_right", "approach", "retreat", "patrol", "stop"],
+                    },
+                    "duration_ms": {"type": "integer", "description": "Hareket süresi (ms, önerilen 250-1500, maks 5000)"},
+                    "speed": {"type": "integer", "description": "Opsiyonel PWM hızı (110-255, varsayılan 195)"},
+                    "left_pwm": {"type": "integer", "description": "Opsiyonel özel sol palet PWM (-255..255)"},
+                    "right_pwm": {"type": "integer", "description": "Opsiyonel özel sağ palet PWM (-255..255)"},
                 },
                 "required": ["direction", "duration_ms"],
             },
@@ -182,10 +190,10 @@ TOOLS_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "tilt_head",
-            "description": "Robot kafasını 0-180 derece arasında eğer.",
+            "description": "Robotun kamera kafasını (GPIO 10 servo) 45 ile 90 derece arasında ayarlar. 90 derece TAM DİK GÖZ TEMASI ve varsayılan duruştur. 0 derece KESİNLİKLE YASAKTIR; 45 dereceye neredeyse hiç inme, normalde 65-90 aralığını kullan.",
             "parameters": {
                 "type": "object",
-                "properties": {"angle": {"type": "integer", "description": "Kafa açısı (0-180)"}},
+                "properties": {"angle": {"type": "integer", "description": "Güvenli kafa açısı (45-90; 90 = tam dik göz teması, normal kullanım 65-90)"}},
                 "required": ["angle"],
             },
         },
@@ -193,13 +201,82 @@ TOOLS_DEFINITIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "emote",
-            "description": "Robotun sessiz duygusal mimik vermesini sağlar.",
+            "name": "look_at_me",
+            "description": "Kafayı anında 90 derece dik göz temasına kaldırır, ESP32-CAM ile karşısındaki kişinin yüzünü bulur ve paletleri hafifçe çevirerek doğrudan kişinin gözlerinin içine bakar. Kullanıcı 'gözlerimin içine bak / bana bak / buraya dön' dediğinde veya dikkatini kişiye odaklamak istediğinde MUTLAKA çağır.",
             "parameters": {
                 "type": "object",
-                "properties": {"type": {"type": "string", "enum": ["happy", "sad", "surprised", "angry", "idle"]}},
+                "properties": {
+                    "align_body": {"type": "boolean", "description": "true ise gövdeyi de yüz merkezine doğru döndürür (varsayılan true)"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "learn_visual",
+            "description": "ESP32-CAM gözüyle gösterilen bir nesneyi, ortamı veya kuralı detaylı analiz edip ayırt edici görsel özellikleriyle kalıcı hafızaya (hafiza.txt) öğrenir ve kaydeder.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "label": {"type": "string", "description": "Öğrenilen nesne veya kavramın kısa adı (ör. 'Efe'nin siyah kahve kupası')"},
+                    "note": {"type": "string", "description": "Opsiyonel kullanıcı açıklaması veya bağlamı"},
+                },
+                "required": ["label"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "emote",
+            "description": "Robotun fiziksel gövdesi ve 90°-merkezli kafasıyla gerçek canlı mimik, jest veya dans/şov koreografisi oynatır. Konuşurken duygularını ve tepkilerini kendi inisiyatifinle bedeninle göster.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "happy",
+                            "greet",
+                            "yes",
+                            "no",
+                            "curious",
+                            "surprised",
+                            "sad",
+                            "angry",
+                            "thinking",
+                            "dance",
+                            "wake",
+                            "idle",
+                        ],
+                        "description": "happy=sevinç, greet=selamlama, yes=onaylama, no=hayır sallaması, curious=meraklı etrafı süzme, surprised=şaşırma, sad=mahcup/üzgün, angry=tepki, thinking=düşünme, dance=dans/şov, wake=90° dik uyanış, idle=90° dik duruş",
+                    }
+                },
                 "required": ["type"],
             },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "see_world",
+            "description": "Robotun kendi kafasındaki ESP32-CAM fiziksel gözünden dış dünyaya detaylı bakar: insanları yerel yüz tanımayla tanır, eldeki nesneleri, masayı ve odayı derinlemesine analiz eder.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string", "description": "Fiziksel ortamda neye bakılacağı veya sorulan görsel soru"},
+                    "look_angle": {"type": "integer", "description": "Opsiyonel: bakmadan önce kafa açısı (60-90; 90=tam dik göz teması)"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "body_status",
+            "description": "Robotun kendi fiziksel bedeninin (ESP32-C3 motor/servo, Wi-Fi ping, kafa açısı), gözünün (ESP32-CAM kamera, yüz tanıma/ArUco durumu) ve bilgisayar beyninin canlı öz-farkındalık raporunu okur.",
+            "parameters": {"type": "object", "properties": {}},
         },
     },
     {
@@ -696,6 +773,83 @@ TOOLS_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_email",
+            "description": "Gmail gelen kutusunu salt-okunur kontrol eder: okunmamış/son mailleri özetler, gönderen/konu/kelimeyle arar, seçilen maili temiz metin olarak okur veya PDF/DOCX ekini açıp özetler.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["unread", "list", "search", "read", "attachment"],
+                        "description": "unread = okunmamışları listele, list = son mailleri listele, search = mail ara, read = seçilen mailin tam içeriğini oku, attachment = maildeki PDF/DOCX/TXT ekini özetle",
+                    },
+                    "query": {"type": "string", "description": "action='search' için aranacak konu veya kelime"},
+                    "sender": {"type": "string", "description": "action='search' için gönderen adı veya e-posta adresi"},
+                    "email_id": {"type": "string", "description": "action='read'/'attachment' için önceki listedeki sıra numarası (ör. '1', '2') veya mail UID'si"},
+                    "limit": {"type": "integer", "description": "Listelenecek maksimum e-posta sayısı (varsayılan 5, maks 10)"},
+                    "days": {"type": "integer", "description": "action='search' için son kaç günlük maillerde aranacağı (opsiyonel)"},
+                    "attachment_name": {"type": "string", "description": "action='attachment' için ek dosya adı (boşsa ilk PDF/DOCX/TXT ek açılır)"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "robot_vision",
+            "description": "ESP32-CAM veya yerel kameradan ArUco hedef hizalama (ID 1) ve masa kenarı düşme koruma (ID 2-5) görüntü işlemesini başlatır, durdurur veya anlık durumunu okur.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["start", "stop", "status"],
+                        "description": "start = ArUco takibi başlat, stop = durdur ve acil dur (S) gönder, status = ne gördüğünü ve komutu oku",
+                    },
+                    "drive_motors": {
+                        "type": "boolean",
+                        "description": "true = tespit edilen komutları robota (motorlara) uygula, false = sadece simülasyon/izleme modu",
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "Opsiyonel kamera URL'si (boşsa kayıtlı ESP32-CAM adresi kullanılır)",
+                    },
+                },
+                "required": ["action"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "face_vision",
+            "description": "ESP32-CAM kameradan karşındaki insanı yerel yüz tanıma ile tanır, duygu durumunu yorumlar ve kişiye özel tavır/ton kurallarını yönetir.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["look", "start", "stop", "status", "enroll", "list_people", "delete_person", "update_attitude"],
+                        "description": "look = kameraya bakıp kişiyi ve duygu durumunu yorumla, start = canlı yüz tanımayı başlat, stop = durdur, status = durum, enroll = kişiyi kaydet, list_people = kayıtlı kişiler, delete_person = kişi sil, update_attitude = kişiye özel tavır güncelle",
+                    },
+                    "name": {"type": "string", "description": "Kişi adı (enroll, delete_person, update_attitude için)"},
+                    "relation": {"type": "string", "description": "İlişki etiketi (ör. Yaratıcı, Arkadaş, Hoca, Misafir)"},
+                    "attitude_preset": {
+                        "type": "string",
+                        "enum": ["samimi", "resmi", "neseli", "sakin", "mesafeli"],
+                        "description": "Hazır tavır şablonu",
+                    },
+                    "attitude": {"type": "string", "description": "Kişiye özel serbest tavır ve konuşma tonu talimatı"},
+                    "drive_motors": {"type": "boolean", "description": "action='start' için robotun yüzü takip etmesi (varsayılan false)"},
+                    "url": {"type": "string", "description": "Opsiyonel kamera URL'si"},
+                },
+                "required": ["action"],
+            },
+        },
+    },
 ]
 
 
@@ -776,26 +930,34 @@ def execute_tool(name: str, arguments: str | dict[str, Any]) -> str:
             tid = int(args.get("id", 0))
             return f"{tid} numaralı görev silindi." if store.remove_todo(tid) else f"{tid} bulunamadı."
     if name == "move":
-        d = str(args.get("direction", "forward")).lower()
-        ms = int(args.get("duration_ms", 1000))
-        sp = 200
-        if d == "forward":
-            res = hardware.robot.send_motor(sp, sp, ms)
-        elif d == "back":
-            res = hardware.robot.send_motor(-sp, -sp, ms)
-        elif d == "left":
-            res = hardware.robot.send_motor(-sp, sp, ms)
-        elif d == "right":
-            res = hardware.robot.send_motor(sp, -sp, ms)
-        else:
-            res = hardware.robot.stop()
-        return f"Reddedildi: {res[4:]}" if res.startswith("ERR") else f"{d} yönüne {ms} ms hareket ettim."
+        raw_lp = args.get("left_pwm", None)
+        raw_rp = args.get("right_pwm", None)
+        return embodiment.execute_move(
+            direction=str(args.get("direction", "forward") or "forward"),
+            duration_ms=int(args.get("duration_ms", 600) or 600),
+            speed=int(args.get("speed", 195) or 195),
+            left_pwm=int(raw_lp) if raw_lp is not None else None,
+            right_pwm=int(raw_rp) if raw_rp is not None else None,
+        )
     if name == "tilt_head":
-        ang = int(args.get("angle", 90))
-        res = hardware.robot.send_head(ang)
-        return f"Reddedildi: {res[4:]}" if res.startswith("ERR") else f"Kafa açısı {ang} derece."
+        embodiment.cancel_emote(stop_motors=False)
+        ang = int(args.get("angle", 90) if args.get("angle") is not None else 90)
+        return embodiment.set_head_angle(ang)
+    if name == "look_at_me":
+        return embodiment.look_at_me(align_body=bool(args.get("align_body", True)))
+    if name == "learn_visual":
+        return embodiment.learn_visual(
+            label=str(args.get("label", "") or ""),
+            note=str(args.get("note", "") or ""),
+        )
     if name == "emote":
-        return f"(sessiz mimik: {args.get('type', 'idle')})"
+        return embodiment.perform_emote(str(args.get("type", "happy") or "happy"), blocking=False)
+    if name == "see_world":
+        raw_ang = args.get("look_angle", None)
+        look_ang = int(raw_ang) if raw_ang is not None else None
+        return embodiment.see_world(question=str(args.get("question", "") or ""), look_angle=look_ang)
+    if name == "body_status":
+        return embodiment.get_body_status()
     if name == "get_weather":
         return internet.get_weather(str(args.get("city", "İstanbul")))
     if name == "web_search":
@@ -903,5 +1065,31 @@ def execute_tool(name: str, arguments: str | dict[str, Any]) -> str:
         return wellness.focus_status(
             action=str(args.get("action", "status") or "status"),
             reset=bool(args.get("reset", False)),
+        )
+    if name == "read_email":
+        return email_reader.read_email(
+            action=str(args.get("action", "unread") or "unread"),
+            query=str(args.get("query", "") or ""),
+            sender=str(args.get("sender", "") or ""),
+            email_id=str(args.get("email_id", "") or ""),
+            limit=int(args.get("limit", 5) or 5),
+            days=int(args.get("days", 0) or 0),
+            attachment_name=str(args.get("attachment_name", "") or ""),
+        )
+    if name == "robot_vision":
+        return vision.robot_vision(
+            action=str(args.get("action", "status") or "status"),
+            drive_motors=bool(args.get("drive_motors", False)),
+            url=str(args.get("url", "") or ""),
+        )
+    if name == "face_vision":
+        return face_vision.face_vision(
+            action=str(args.get("action", "look") or "look"),
+            name=str(args.get("name", "") or ""),
+            attitude=str(args.get("attitude", "") or ""),
+            attitude_preset=str(args.get("attitude_preset", "") or ""),
+            relation=str(args.get("relation", "") or ""),
+            drive_motors=bool(args.get("drive_motors", False)),
+            url=str(args.get("url", "") or ""),
         )
     return f"Bilinmeyen araç: {name}"

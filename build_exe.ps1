@@ -17,7 +17,7 @@ if (-not $DeployOnly) {
             & $py -m pip install -r requirements.txt pyinstaller pytest pytest-asyncio
         }
     } else {
-        & $py -c "import PyInstaller, webview, pypdf" 2>$null
+        & $py -c "import PyInstaller, webview, pypdf, cv2" 2>$null
         if ($LASTEXITCODE -ne 0) {
             Write-Host "⬇️ Eksik paketler kuruluyor..." -ForegroundColor Yellow
             & $py -m pip install -r requirements.txt pyinstaller pytest pytest-asyncio
@@ -58,7 +58,14 @@ if (-not $DeployOnly) {
         --hidden-import "vince.tools.productivity" `
         --hidden-import "vince.tools.routines" `
         --hidden-import "vince.tools.documents" `
+        --hidden-import "vince.tools.email_reader" `
+        --hidden-import "vince.tools.vision" `
+        --hidden-import "vince.tools.face_vision" `
+        --hidden-import "vince.tools.embodiment" `
+        --hidden-import "vince.tools.usb_cam" `
+        --hidden-import "vince.tools.updater" `
         --hidden-import "vince.tools.wellness" `
+        --hidden-import "cv2" `
         --hidden-import "pypdf" `
         --hidden-import "serial.tools.list_ports" `
         --hidden-import "PIL.ImageGrab" `
@@ -84,6 +91,9 @@ if (-not (Test-Path "dist\Vince\Vince.exe")) {
 Write-Host "⏹️ Açık Vince.exe varsa kapatılıyor..." -ForegroundColor Yellow
 Stop-Process -Name "Vince" -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 1000
+if (Get-Process -Name "Vince" -ErrorAction SilentlyContinue) {
+    throw "Açık olan Vince.exe kapatılamadı (yönetici haklarıyla çalışıyor olabilir). Lütfen sistem tepsisinden Vince'i kapatıp tekrar deneyin."
+}
 
 # Masaüstündeki Vince klasörünü .env / karakter / hafıza / data korunarak güncelle
 $desktopDir = [Environment]::GetFolderPath("Desktop")

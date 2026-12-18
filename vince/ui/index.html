@@ -470,7 +470,7 @@
   }
   .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
   .drawer {
-    position: fixed; top: 12px; bottom: 12px; right: 12px; width: min(440px, 92vw); z-index: 50;
+    position: fixed; top: 12px; bottom: 12px; right: 12px; width: min(480px, 94vw); z-index: 50;
     background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px;
     padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
     box-shadow:
@@ -483,14 +483,106 @@
   .drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .drawer-title { font-size: 10.5px; letter-spacing: 1.8px; color: var(--fg-dim); text-transform: uppercase; }
   .drawer-head-btns { display: flex; gap: 6px; align-items: center; }
-  .drawer-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .drawer-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
   .drawer-tab {
     background: transparent; border: 1px solid var(--line); color: var(--fg-dim);
-    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.9px; text-transform: uppercase;
-    padding: 7px 4px; border-radius: 8px; cursor: pointer; transition: all .15s;
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.6px; text-transform: uppercase;
+    padding: 7px 3px; border-radius: 8px; cursor: pointer; transition: all .15s;
   }
   .drawer-tab:hover { border-color: var(--fg); color: var(--fg); }
   .drawer-tab.active { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+  .pill-btn.is-cam-on { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+  .cam-stage {
+    position: relative; width: 100%; aspect-ratio: 4 / 3; background: var(--bg);
+    border: 1px solid var(--border-strong); border-radius: 11px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .cam-stage::after {
+    content: ''; position: absolute; inset: 7px; pointer-events: none;
+    background:
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 0 / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 0 / 1.5px 10px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 0 / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 0 / 1.5px 10px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 100% / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 0 100% / 1.5px 10px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 100% / 10px 1.5px no-repeat,
+      linear-gradient(var(--corner-bracket), var(--corner-bracket)) 100% 100% / 1.5px 10px no-repeat;
+  }
+  .cam-stage img { width: 100%; height: 100%; object-fit: contain; display: none; background: #000; }
+  .cam-stage.is-live img, .cam-stage.is-snap img { display: block; }
+  .cam-placeholder {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px;
+    text-align: center; font-size: 10px; letter-spacing: 1.4px; color: var(--fg-dim); text-transform: uppercase;
+  }
+  .cam-stage.is-live .cam-placeholder, .cam-stage.is-snap .cam-placeholder { display: none; }
+  .cam-hud-tag {
+    position: absolute; top: 10px; left: 12px; z-index: 2; padding: 2px 7px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    font-size: 9px; letter-spacing: 1.2px; color: var(--fg-dim); text-transform: uppercase;
+  }
+  .cam-stage.is-live .cam-hud-tag { color: var(--fg); border-color: var(--fg); }
+  .cam-stage.is-flash::after {
+    content: ''; position: absolute; inset: 0; background: var(--fg); opacity: 0.45;
+    pointer-events: none; z-index: 4; animation: camFlash .22s ease-out forwards;
+  }
+  @keyframes camFlash { from { opacity: 0.5; } to { opacity: 0; } }
+  .cam-ctrl-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .cam-face-panel {
+    display: none; flex-direction: column; gap: 7px; padding: 9px 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .cam-face-panel.is-open { display: flex; }
+  .cam-face-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 9.5px; letter-spacing: 1.2px; color: var(--fg-dim); text-transform: uppercase;
+  }
+  .cam-face-form { display: flex; flex-direction: column; gap: 6px; }
+  .cam-face-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cam-face-form input, .cam-face-form select {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 8px; color: var(--fg); font-family: var(--mono); font-size: 10.5px; outline: none; min-width: 0;
+  }
+  .cam-face-form input:focus, .cam-face-form select:focus { border-color: var(--border-hi); }
+  .cam-face-form select option { background: var(--surface); color: var(--fg); }
+  .cam-face-list { display: flex; flex-direction: column; gap: 5px; max-height: 112px; overflow-y: auto; }
+  .cam-face-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 10px;
+  }
+  .cam-face-item-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .cam-face-item-name { font-weight: 700; color: var(--fg); letter-spacing: .5px; }
+  .cam-face-item-sub { font-size: 9px; color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pane-kamera { overflow-y: auto; padding-right: 2px; }
+  .cam-settings-row { display: grid; grid-template-columns: 1.35fr 0.85fr auto; gap: 6px; align-items: center; }
+  .cam-settings-row select {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 8px; color: var(--fg); font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.6px; outline: none; min-width: 0; cursor: pointer;
+  }
+  .cam-settings-row select:focus { border-color: var(--border-hi); }
+  .cam-settings-row select option { background: var(--surface); color: var(--fg); }
+  .cam-photo-bar { display: none; gap: 6px; align-items: center; }
+  .cam-photo-bar.is-open { display: grid; grid-template-columns: 1fr auto; }
+  .cam-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .cam-motor-chk {
+    display: flex; align-items: center; gap: 7px; font-size: 9.5px; letter-spacing: 0.9px;
+    color: var(--fg-dim); text-transform: uppercase; cursor: pointer; user-select: none;
+  }
+  .cam-motor-chk input { accent-color: var(--fg); width: 14px; height: 14px; cursor: pointer; }
+  .cam-ctrl-btn {
+    background: transparent; border: 1px solid var(--line); color: var(--fg);
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 8px 6px; border-radius: 9px; cursor: pointer; transition: all .15s;
+  }
+  .cam-ctrl-btn:hover { border-color: var(--fg); }
+  .cam-ctrl-btn.is-primary { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+  .cam-ctrl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .cam-meta-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; font-size: 10px; color: var(--fg-dim); line-height: 1.5; word-break: break-word;
+  }
   .drawer-pane { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 9px; }
   .drawer-pane.active { display: flex; }
   .drawer-textarea {
@@ -557,7 +649,7 @@
 
   /* ── SETUP VIEW ───────────────────────────────────────── */
   .setup-tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
     max-width: 760px; width: 100%; margin: 0 auto; flex-shrink: 0;
   }
   .setup-tab {
@@ -625,6 +717,43 @@
   .test-actions .pill-btn.is-active { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
   .test-res { font-size: 10.5px; color: var(--fg-dim); min-height: 15px; line-height: 1.45; }
   .test-res.is-ok { color: var(--fg); font-weight: 700; }
+  .dev-info-list { display: flex; flex-direction: column; gap: 8px; }
+  .dev-info-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  }
+  .dev-info-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .dev-info-key { font-size: 9.5px; letter-spacing: 1.4px; color: var(--fg-dim); text-transform: uppercase; }
+  .dev-info-val { font-size: 12px; font-weight: 700; color: var(--fg); word-break: break-all; }
+  .dev-info-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .dev-drive-box {
+    margin-top: 12px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .dev-drive-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dev-drive-pad-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+  @media (max-width: 680px) { .dev-drive-pad-wrap { grid-template-columns: 1fr; } }
+  .drive-pad {
+    display: grid; grid-template-columns: repeat(3, minmax(64px, 1fr)); gap: 6px;
+    max-width: 260px; width: 100%; margin: 0 auto;
+  }
+  .drive-key {
+    background: var(--surface); color: var(--fg); border: 1px solid var(--border-hi);
+    border-radius: 8px; padding: 10px 6px; font-family: var(--mono); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    user-select: none; -webkit-user-select: none; transition: background .08s, color .08s, border-color .08s;
+  }
+  .drive-key:hover { border-color: var(--fg); }
+  .drive-key.is-pressed { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .drive-key-k { font-size: 13px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
+  .drive-key-lbl { font-size: 8.5px; letter-spacing: 1px; opacity: .78; text-transform: uppercase; }
+  .drive-controls { display: flex; flex-direction: column; gap: 8px; }
+  .drive-slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: var(--fg-dim); letter-spacing: 1px; }
+  .drive-telemetry {
+    font-size: 10px; color: var(--fg-dim); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .drive-telemetry strong { color: var(--fg); }
   .setup-msg { font-size: 11px; min-height: 16px; color: var(--fg); max-width: 760px; width: 100%; margin: 0 auto; }
   .primary-btn {
     max-width: 760px; width: 100%; margin: 0 auto; padding: 13px; border: none; border-radius: 12px;
@@ -753,6 +882,7 @@
     <button type="button" class="setup-tab" data-setup-tab="api" onclick="switchSetupTab('api')">01 API</button>
     <button type="button" class="setup-tab" data-setup-tab="modules" onclick="switchSetupTab('modules')">02 MODÜLLER</button>
     <button type="button" class="setup-tab" data-setup-tab="hardware" onclick="switchSetupTab('hardware')">03 DONANIM &amp; TEST</button>
+    <button type="button" class="setup-tab" data-setup-tab="developer" onclick="switchSetupTab('developer')">04 GELİŞTİRİCİ</button>
     <button type="button" class="setup-tab active" data-setup-tab="all" onclick="switchSetupTab('all')">TÜMÜ</button>
   </div>
 
@@ -788,6 +918,22 @@
           <input type="password" id="evren_key" placeholder="Opsiyonel EVREN anahtarı" autocomplete="off" />
           <button class="pill-btn" onclick="toggleMask('evren_key')">GÖSTER</button>
         </div>
+      </div>
+      <div class="field">
+        <div class="field-top">
+          <div class="field-label">GMAIL (SALT-OKUNUR IMAP) <span class="badge" id="email-badge">OPSİYONEL</span></div>
+          <button class="link-btn" onclick="openUrl('https://myaccount.google.com/apppasswords')">UYGULAMA ŞİFRESİ ↗</button>
+        </div>
+        <div class="hint">Okunmamış mailleri özetleme, arama ve PDF/DOCX eklerini okuma — normal şifre değil, 16 haneli Google Uygulama Şifresi gerekir.</div>
+        <div class="inp-row" style="margin-bottom:6px;">
+          <input type="text" id="email_address" placeholder="ornek@gmail.com" autocomplete="off" />
+        </div>
+        <div class="inp-row">
+          <input type="password" id="email_app_password" placeholder="xxxx xxxx xxxx xxxx (Google Uygulama Şifresi)" autocomplete="off" />
+          <button type="button" class="pill-btn" onclick="toggleMask('email_app_password')">GÖSTER</button>
+          <button type="button" class="pill-btn" id="btn-email-test" onclick="testEmailConnection()">TEST ET</button>
+        </div>
+        <div class="test-res" id="email-test-res"></div>
       </div>
     </div>
 
@@ -898,15 +1044,23 @@
           <div class="inp-row">
             <select id="opt_robot_mode" onchange="syncRobotFields()">
               <option value="mock">MOCK (SİMÜLASYON)</option>
-              <option value="serial">SERIAL (ARDUINO / ESP32)</option>
+              <option value="serial">SERIAL (USB KABLO · COM)</option>
+              <option value="wifi">WI-FI (KABLOSUZ ESP32)</option>
             </select>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="robot-port-field">
           <div class="field-top"><label class="field-label" for="opt_robot_port">SERİ PORT (COM)</label></div>
           <div class="hint" id="robot-conn-hint">Bağlı COM portları otomatik listelenir.</div>
           <div class="inp-row">
             <select id="opt_robot_port"><option value="COM3">COM3</option></select>
+          </div>
+        </div>
+        <div class="field" id="robot-wifi-field" style="display:none;">
+          <div class="field-top"><label class="field-label" for="opt_robot_wifi_host">ROBOT WI-FI ADRESİ</label></div>
+          <div class="hint">Boş veya "vince-robot.local" bırakırsan ağdaki ESP32'yi otomatik bulur.</div>
+          <div class="inp-row">
+            <input type="text" id="opt_robot_wifi_host" placeholder="vince-robot.local" autocomplete="off" />
           </div>
         </div>
       </div>
@@ -920,6 +1074,26 @@
             <option value="9600">9600</option>
           </select>
         </div>
+      </div>
+      <div class="test-box" id="cam-wifi-box">
+        <div class="field-top">
+          <div class="field-label">KAMERA WI-FI DEĞİŞTİR / BAĞLA <span class="badge">ESP32-CAM</span></div>
+          <button type="button" class="link-btn" onclick="fillCurrentWifiSsid()">PC AĞINI AL ↻</button>
+        </div>
+        <div class="hint">Kamerayı kod yüklemeden yeni 2.4 GHz Wi-Fi ağına geçirir ve kalıcı olarak kaydeder. USB kablosu takılıysa direkt USB'den, değilse mevcut Wi-Fi veya "Vince-CAM-Kurulum" ağı üzerinden bağlar.</div>
+        <div class="inp-row">
+          <input type="text" id="opt_cam_wifi_ssid" placeholder="Wi-Fi ağ adı (2.4 GHz SSID)" autocomplete="off" />
+          <select id="opt_cam_wifi_port" style="max-width:190px;" title="Bağlantı yolu">
+            <option value="auto">Otomatik (USB / Wi-Fi)</option>
+            <option value="wifi">Sadece Kablosuz (Wi-Fi)</option>
+          </select>
+        </div>
+        <div class="inp-row">
+          <input type="password" id="opt_cam_wifi_pass" placeholder="Wi-Fi şifresi" autocomplete="off" />
+          <button type="button" class="pill-btn" onclick="toggleMask('opt_cam_wifi_pass')">GÖSTER</button>
+          <button type="button" class="pill-btn" id="btn-cam-wifi-connect" onclick="configureCameraWifi()">BAĞLA</button>
+        </div>
+        <div class="test-res" id="cam-wifi-res"></div>
       </div>
       <div class="test-box">
         <div class="field-top">
@@ -948,6 +1122,125 @@
         <div class="test-res" id="wake-test-res"></div>
       </div>
     </div>
+
+    <div class="card" data-setup-pane="developer">
+      <div class="card-num"><span>04 GELİŞTİRİCİ SEÇENEKLERİ</span><span class="card-tag">ABOUT / REPO</span></div>
+      <div class="hint">Vince kaynak deposu ve geliştirici iletişim bilgileri.</div>
+      <div class="dev-info-list">
+        <div class="dev-info-row">
+          <div class="dev-info-meta">
+            <span class="dev-info-key">GELİŞTİRİCİ</span>
+            <span class="dev-info-val">Efe Soner Hekim</span>
+          </div>
+          <span class="badge ok">CREATOR</span>
+        </div>
+        <div class="dev-info-row">
+          <div class="dev-info-meta">
+            <span class="dev-info-key">E-POSTA</span>
+            <span class="dev-info-val">efesonerhkm@gmail.com</span>
+          </div>
+          <div class="dev-info-actions">
+            <button type="button" class="pill-btn" onclick="copyDevText('efesonerhkm@gmail.com', this)">KOPYALA</button>
+            <button type="button" class="pill-btn" onclick="openUrl('mailto:efesonerhkm@gmail.com')">MAİL ↗</button>
+          </div>
+        </div>
+        <div class="dev-info-row">
+          <div class="dev-info-meta">
+            <span class="dev-info-key">GITHUB DEPOSU</span>
+            <span class="dev-info-val">https://github.com/ehekim/vince</span>
+          </div>
+          <div class="dev-info-actions">
+            <button type="button" class="pill-btn" onclick="copyDevText('https://github.com/ehekim/vince', this)">KOPYALA</button>
+            <button type="button" class="pill-btn" onclick="openUrl('https://github.com/ehekim/vince')">GITHUB ↗</button>
+          </div>
+        </div>
+        <div class="dev-info-row">
+          <div class="dev-info-meta">
+            <span class="dev-info-key">UZAKTAN GÜNCELLEME (VINCE &amp; ESP32 OTA)</span>
+            <span class="dev-info-val" id="dev-upd-status">Sürüm kontrolü için tıkla · ESP32-C3 / CAM Wi-Fi OTA aktif</span>
+          </div>
+          <div class="dev-info-actions">
+            <button type="button" class="pill-btn" id="btn-dev-check-upd" onclick="checkVinceUpdate()">GÜNCELLEME KONTROL ET</button>
+            <button type="button" class="pill-btn" id="btn-dev-apply-upd" onclick="applyVinceUpdate()" style="display:none;">GÜNCELLE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dev-drive-box" id="dev-drive-box">
+        <div class="dev-drive-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="field-label">MANUEL MOTOR &amp; SERVO SÜRÜŞÜ</span>
+            <span class="badge" id="dev-drive-conn">HW: BEKLENİYOR</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="pill-btn" id="btn-dev-drive-reconn" onclick="devReconnectRobot()">↻ BAĞLAN</button>
+            <button type="button" class="pill-btn" id="btn-dev-drive-stop" onclick="devDriveStop()">■ DUR (SPACE)</button>
+          </div>
+        </div>
+        <div class="hint">Bu sekme açıkken klavyeden <strong>W / A / S / D</strong> ile motorları, <strong>E</strong> tuşu ile servoyu adım adım sürebilirsin (tuşu bırakınca otomatik durur).</div>
+        <div class="dev-drive-pad-wrap">
+          <div class="drive-pad">
+            <button type="button" class="drive-key" id="btn-drive-stop-pad" onclick="devDriveStop()" title="Acil Dur (Space / X)">
+              <span class="drive-key-k">■</span>
+              <span class="drive-key-lbl">DUR</span>
+            </button>
+            <button type="button" class="drive-key" id="btn-drive-w"
+              onpointerdown="devDriveStartKey('w')" onpointerup="devDriveReleaseKey('w')" onpointerleave="devDriveReleaseKey('w')"
+              title="İleri (W)">
+              <span class="drive-key-k">W</span>
+              <span class="drive-key-lbl">İLERİ</span>
+            </button>
+            <button type="button" class="drive-key" id="btn-drive-e" onclick="devServoStep()" title="Servo Döndür (E)">
+              <span class="drive-key-k">E</span>
+              <span class="drive-key-lbl">SERVO</span>
+            </button>
+            <button type="button" class="drive-key" id="btn-drive-a"
+              onpointerdown="devDriveStartKey('a')" onpointerup="devDriveReleaseKey('a')" onpointerleave="devDriveReleaseKey('a')"
+              title="Sola Dön (A)">
+              <span class="drive-key-k">A</span>
+              <span class="drive-key-lbl">SOL</span>
+            </button>
+            <button type="button" class="drive-key" id="btn-drive-s"
+              onpointerdown="devDriveStartKey('s')" onpointerup="devDriveReleaseKey('s')" onpointerleave="devDriveReleaseKey('s')"
+              title="Geri (S)">
+              <span class="drive-key-k">S</span>
+              <span class="drive-key-lbl">GERİ</span>
+            </button>
+            <button type="button" class="drive-key" id="btn-drive-d"
+              onpointerdown="devDriveStartKey('d')" onpointerup="devDriveReleaseKey('d')" onpointerleave="devDriveReleaseKey('d')"
+              title="Sağa Dön (D)">
+              <span class="drive-key-k">D</span>
+              <span class="drive-key-lbl">SAĞ</span>
+            </button>
+          </div>
+          <div class="drive-controls">
+            <div>
+              <div class="drive-slider-head">
+                <span>MOTOR HIZI (PWM)</span>
+                <strong id="dev-speed-val">180</strong>
+              </div>
+              <input type="range" class="vad-slider" id="dev-drive-speed" min="100" max="255" step="5" value="180" oninput="syncDevDriveSliders()" />
+            </div>
+            <div>
+              <div class="drive-slider-head">
+                <span>SERVO AÇISI (E TUŞU · 0–90°)</span>
+                <strong id="dev-servo-val">90°</strong>
+              </div>
+              <input type="range" class="vad-slider" id="dev-servo-angle" min="45" max="90" step="5" value="90" oninput="onDevServoSlider()" />
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="pill-btn" onclick="devServoSet(45)">45° ALT</button>
+              <button type="button" class="pill-btn" onclick="devServoSet(70)">70° EĞİK</button>
+              <button type="button" class="pill-btn" onclick="devServoSet(90)">90° GÖZ TEMASI</button>
+            </div>
+          </div>
+        </div>
+        <div class="drive-telemetry" id="dev-drive-log">
+          <span>KOMUT: <strong>HAZIR</strong></span>
+          <span>W/A/S/D: MOTOR · E: SERVO</span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="setup-msg" id="setup-msg"></div>
@@ -962,6 +1255,7 @@
       <div class="brand-sub"><span class="live-dot STOPPED" id="hdr-dot" title="Sistem durduruldu" aria-label="Sistem durduruldu"></span></div>
     </div>
     <div class="hdr-actions">
+      <button class="pill-btn" id="btn-hdr-cam" onclick="toggleCameraDrawer()" title="ESP32-CAM canlı kamera sekmesini aç/kapat">KAMERA</button>
       <button class="pill-btn" onclick="openDrawer('karakter')">KARAKTER</button>
       <button class="pill-btn" onclick="openDrawer('hafiza')">HAFIZA</button>
       <button class="pill-btn" onclick="openSettings()">AYARLAR</button>
@@ -1165,10 +1459,102 @@
       </div>
     </div>
     <div class="drawer-tabs">
+      <button type="button" class="drawer-tab" data-tab="kamera" onclick="switchDrawerTab('kamera')">KAMERA</button>
       <button type="button" class="drawer-tab" data-tab="karakter" onclick="switchDrawerTab('karakter')">KARAKTER</button>
       <button type="button" class="drawer-tab" data-tab="hafiza" onclick="switchDrawerTab('hafiza')">HAFIZA</button>
       <button type="button" class="drawer-tab" data-tab="todos" onclick="switchDrawerTab('todos')">TODOS</button>
       <button type="button" class="drawer-tab" data-tab="rutinler" onclick="switchDrawerTab('rutinler')">RUTİNLER</button>
+    </div>
+
+    <div class="drawer-pane" id="pane-kamera">
+      <div class="hint">ESP32-CAM canlı yayın, ArUco takip ve fotoğraf çekme modu. Boştayken sensör 5 sn içinde otomatik uykuya geçip soğur.</div>
+      <div class="cam-stage" id="cam-stage">
+        <span class="cam-hud-tag" id="cam-hud-tag">KAPALI</span>
+        <div class="cam-placeholder" id="cam-placeholder">
+          <div>ESP32-CAM · SERİN BEKLEME</div>
+          <div style="font-size:9px;opacity:.75;">CANLI YAYIN, ARUCO VEYA FOTO MODU SEÇ</div>
+        </div>
+        <img id="cam-stream-img" alt="ESP32-CAM Canlı Görüntü" />
+      </div>
+      <div class="cam-ctrl-row">
+        <button type="button" class="cam-ctrl-btn is-primary" id="btn-cam-toggle" onclick="toggleEspCamera()">▶ CANLI</button>
+        <button type="button" class="cam-ctrl-btn" id="btn-face-toggle" onclick="toggleFaceVision()">◎ YÜZ</button>
+        <button type="button" class="cam-ctrl-btn" id="btn-aruco-toggle" onclick="toggleArucoVision()">◎ ARUCO</button>
+        <button type="button" class="cam-ctrl-btn" id="btn-photo-mode" onclick="togglePhotoMode()">◉ FOTO</button>
+      </div>
+      <div class="cam-face-panel" id="cam-face-panel">
+        <div class="cam-face-head">
+          <span>YÜZ TANIMA &amp; TAVIR PROFİLLERİ</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <label class="cam-motor-chk" title="Açıkken tanınan kişiye ve duygu durumuna göre Vince'in ses tonu ve tavrı otomatik uyarlanır">
+              <input type="checkbox" id="opt-face-auto-tone" checked onchange="onFaceOptionsToggle()" />
+              <span>OTO TAVIR</span>
+            </label>
+            <button type="button" class="pill-btn" id="btn-face-emotion" onclick="analyzeFaceEmotionNow()" style="padding:4px 8px;font-size:9px;">DUYGU OKU</button>
+          </div>
+        </div>
+        <div class="cam-face-form">
+          <div class="cam-face-form-row">
+            <input type="text" id="face-name-input" placeholder="Kişi adı (ör. Efe, Hoca)" autocomplete="off" />
+            <select id="face-preset-select" title="Kişiye özel tavır şablonu">
+              <option value="samimi">Samimi / Kanka</option>
+              <option value="resmi">Resmi / Saygılı</option>
+              <option value="neseli">Neşeli / Enerjik</option>
+              <option value="sakin">Sakin / Destekleyici</option>
+              <option value="mesafeli">Kibar Misafir</option>
+            </select>
+          </div>
+          <div class="drawer-quick">
+            <input type="text" id="face-attitude-input" placeholder="Özel tavır notu (opsiyonel — ör. çok esprili konuş)" autocomplete="off" />
+            <button type="button" class="pill-btn" id="btn-face-enroll" onclick="enrollFaceProfile()">+ KAYDET</button>
+          </div>
+        </div>
+        <div class="cam-face-list" id="cam-face-list"></div>
+      </div>
+      <div class="cam-photo-bar" id="cam-photo-bar">
+        <button type="button" class="cam-ctrl-btn is-primary" id="btn-photo-shutter" onclick="takeEspPhoto()">◉ FOTOĞRAF ÇEK VE KAYDET</button>
+        <button type="button" class="pill-btn" id="btn-cam-gallery" onclick="openCamPhotosFolder()" title="Çekilen fotoğraflar klasörünü aç">GALERİ ↗</button>
+      </div>
+      <div class="cam-settings-row">
+        <select id="cam-res-select" onchange="applyEspCamSettings()" title="Kamera çözünürlüğü" aria-label="Kamera çözünürlüğü">
+          <option value="qvga">320×240 (QVGA)</option>
+          <option value="vga" selected>640×480 (VGA)</option>
+          <option value="svga">800×600 (SVGA)</option>
+          <option value="xga">1024×768 (XGA)</option>
+          <option value="hd">1280×720 (HD)</option>
+        </select>
+        <select id="cam-fps-select" onchange="applyEspCamSettings()" title="Kamera kare hızı (FPS)" aria-label="Kamera FPS">
+          <option value="5">5 FPS</option>
+          <option value="10">10 FPS</option>
+          <option value="15">15 FPS</option>
+          <option value="20">20 FPS</option>
+          <option value="30" selected>30 FPS</option>
+        </select>
+        <button type="button" class="pill-btn" id="btn-cam-apply" onclick="applyEspCamSettings()">UYGULA</button>
+      </div>
+      <div class="cam-sub-row">
+        <label class="cam-motor-chk" title="Açıkken tespit edilen ArUco komutları bağlı robota (COM port) gönderilir">
+          <input type="checkbox" id="opt-aruco-motors" onchange="onArucoMotorsToggle()" />
+          <span>MOTOR SÜRÜŞÜ</span>
+        </label>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="pill-btn" id="btn-cam-snap" onclick="takeEspPhoto()" title="Fotoğraf çek ve Resimler/Vince_Kamera klasörüne kaydet">FOTO ÇEK</button>
+          <button type="button" class="pill-btn" id="btn-cam-status" onclick="refreshEspCamStatus()">DURUM ↻</button>
+        </div>
+      </div>
+      <div class="cam-meta-box" id="cam-telemetry">Durum henüz sorgulanmadı.</div>
+      <div class="drawer-quick">
+        <input type="text" id="cam-url-input" placeholder="usb://auto veya http://vince-cam.local:81/stream" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEspCamUrl();}" />
+        <button type="button" class="pill-btn" id="btn-cam-usb" onclick="setCameraUsbMode()" title="ESP32-CAM'i yüksek hızlı USB kablo moduna (usb://auto) al">USB</button>
+        <button type="button" class="pill-btn" onclick="saveEspCamUrl()">KAYDET</button>
+      </div>
+      <div class="drawer-foot">
+        <span class="drawer-status" id="drawer-msg-kamera"></span>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button type="button" class="link-btn" onclick="openCamPhotosFolder()">GALERİ ↗</button>
+          <button type="button" class="link-btn" onclick="openEspCamInBrowser()">TARAYICI ↗</button>
+        </div>
+      </div>
     </div>
 
     <div class="drawer-pane" id="pane-karakter">
@@ -1360,12 +1746,245 @@
   }
   function toggleMask(id) { const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password'; }
   function showView(id) {
-    if (id !== 'setup-view') stopMicTestSafe();
+    if (id !== 'setup-view') {
+      stopMicTestSafe();
+      devDriveStop(true);
+    }
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     if (id === 'live-view') setTimeout(resizeCanvases, 30);
   }
   function openUrl(u) { window.pywebview.api.open_url(u); }
+  async function copyDevText(text, btn) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = 'KOPYALANDI';
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      }
+    } catch (_) {}
+  }
+
+  let _pendingUpdateUrls = { download: '', release: '' };
+  async function checkVinceUpdate() {
+    const btn = document.getElementById('btn-dev-check-upd');
+    const applyBtn = document.getElementById('btn-dev-apply-upd');
+    const stEl = document.getElementById('dev-upd-status');
+    const fn = window.pywebview?.api?.check_vince_update;
+    if (!fn) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'KONTROL…'; }
+    if (stEl) stEl.textContent = 'GitHub üzerinden yeni sürüm kontrol ediliyor…';
+    try {
+      const res = await fn();
+      if (res) {
+        if (stEl) stEl.textContent = res.message || 'Kontrol tamamlandı.';
+        _pendingUpdateUrls = { download: res.download_url || '', release: res.release_url || '' };
+        if (applyBtn) applyBtn.style.display = res.update_available ? '' : 'none';
+      }
+    } catch (_) {
+      if (stEl) stEl.textContent = 'Güncelleme kontrol edilemedi.';
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'GÜNCELLEME KONTROL ET'; }
+    }
+  }
+  async function applyVinceUpdate() {
+    const applyBtn = document.getElementById('btn-dev-apply-upd');
+    const stEl = document.getElementById('dev-upd-status');
+    const fn = window.pywebview?.api?.install_vince_update;
+    if (!fn) return;
+    if (applyBtn) { applyBtn.disabled = true; applyBtn.textContent = 'İNDİRİLİYOR…'; }
+    try {
+      const res = await fn(_pendingUpdateUrls.download, _pendingUpdateUrls.release);
+      if (res && stEl) stEl.textContent = res.message || '';
+      if (res && res.open_url) openUrl(res.open_url);
+    } catch (_) {
+      if (stEl) stEl.textContent = 'Güncelleme uygulanamadı.';
+    } finally {
+      if (applyBtn) { applyBtn.disabled = false; applyBtn.textContent = 'GÜNCELLE'; }
+    }
+  }
+
+  /* ── Geliştirici Manuel Motor (WASD) & Servo (E) Sürüşü ── */
+  let devDriveKey = null;
+  let devDriveTimer = null;
+  let devDriveBusy = false;
+  let devServoAngle = 90;
+  let devServoDir = -1;
+
+  function isDevDriveActive() {
+    const setup = document.getElementById('setup-view');
+    if (!setup || !setup.classList.contains('active')) return false;
+    return activeSetupTab === 'developer' || activeSetupTab === 'all';
+  }
+  function syncDevDriveSliders() {
+    const sp = document.getElementById('dev-drive-speed');
+    const spLbl = document.getElementById('dev-speed-val');
+    if (sp && spLbl) spLbl.textContent = String(sp.value || 180);
+  }
+  function updateDevRobotBadge(st) {
+    const badge = document.getElementById('dev-drive-conn');
+    if (!badge || !st) return;
+    const mode = String(st.mode || 'mock').toLowerCase();
+    if (mode === 'wifi') {
+      const host = st.ip || st.host || 'vince-robot.local';
+      badge.textContent = st.connected ? `WIFI (${host}) · BAĞLI` : `WIFI (${host}) · BAĞLI DEĞİL`;
+      badge.className = 'badge' + (st.connected ? ' ok' : '');
+    } else if (mode === 'serial') {
+      const port = st.port || 'COM3';
+      badge.textContent = st.connected ? `${port} · BAĞLI` : `${port} · BAĞLI DEĞİL`;
+      badge.className = 'badge' + (st.connected ? ' ok' : '');
+    } else {
+      badge.textContent = 'HW: MOCK (SİMÜLASYON)';
+      badge.className = 'badge';
+    }
+  }
+  function setDevDriveLog(cmd, reply) {
+    const el = document.getElementById('dev-drive-log');
+    if (!el) return;
+    el.innerHTML = '';
+    const left = document.createElement('span');
+    left.textContent = 'KOMUT: ';
+    const st = document.createElement('strong');
+    st.textContent = String(cmd || 'HAZIR');
+    left.appendChild(st);
+    const right = document.createElement('span');
+    right.textContent = reply ? `YANIT: ${reply}` : 'W/A/S/D: MOTOR · E: SERVO';
+    el.appendChild(left);
+    el.appendChild(right);
+  }
+  function setDriveKeyVisual(key, pressed) {
+    const el = document.getElementById('btn-drive-' + key);
+    if (el) el.classList.toggle('is-pressed', !!pressed);
+  }
+  async function devSendDriveVector(key) {
+    if (devDriveBusy) return;
+    const spEl = document.getElementById('dev-drive-speed');
+    const spd = Math.max(80, Math.min(255, parseInt(spEl ? spEl.value : '180', 10) || 180));
+    let l = 0, r = 0;
+    if (key === 'w') { l = spd; r = spd; }
+    else if (key === 's') { l = -spd; r = -spd; }
+    else if (key === 'a') { l = -spd; r = spd; }
+    else if (key === 'd') { l = spd; r = -spd; }
+    const fn = window.pywebview?.api?.manual_robot_drive;
+    if (!fn) return;
+    devDriveBusy = true;
+    try {
+      const res = await fn(l, r, 340);
+      if (res) {
+        if (res.robot) updateDevRobotBadge(res.robot);
+        setDevDriveLog(res.cmd || `M,${l},${r},340`, res.reply || '');
+      }
+    } catch (_) {} finally {
+      devDriveBusy = false;
+    }
+  }
+  function devDriveStartKey(key) {
+    const k = String(key || '').toLowerCase();
+    if (!['w', 'a', 's', 'd'].includes(k)) return;
+    if (devDriveKey === k && devDriveTimer) return;
+    if (devDriveKey && devDriveKey !== k) setDriveKeyVisual(devDriveKey, false);
+    if (devDriveTimer) { clearInterval(devDriveTimer); devDriveTimer = null; }
+    devDriveKey = k;
+    setDriveKeyVisual(k, true);
+    devSendDriveVector(k);
+    devDriveTimer = setInterval(() => {
+      if (devDriveKey === k) devSendDriveVector(k);
+    }, 160);
+  }
+  function devDriveReleaseKey(key) {
+    const k = String(key || '').toLowerCase();
+    setDriveKeyVisual(k, false);
+    if (devDriveKey === k) {
+      devDriveStop(false);
+    }
+  }
+  async function devDriveStop(silent = false) {
+    if (devDriveTimer) { clearInterval(devDriveTimer); devDriveTimer = null; }
+    if (devDriveKey) {
+      setDriveKeyVisual(devDriveKey, false);
+      devDriveKey = null;
+    }
+    const fn = window.pywebview?.api?.manual_robot_stop;
+    if (!fn) return;
+    try {
+      const res = await fn();
+      if (!silent && res) {
+        if (res.robot) updateDevRobotBadge(res.robot);
+        setDevDriveLog('S (DUR)', res.reply || 'OK');
+      }
+    } catch (_) {}
+  }
+  async function devServoSet(angle) {
+    const ang = Math.max(45, Math.min(90, parseInt(angle, 10) || 90));
+    devServoAngle = ang;
+    const sl = document.getElementById('dev-servo-angle');
+    const lbl = document.getElementById('dev-servo-val');
+    if (sl) sl.value = String(ang);
+    if (lbl) lbl.textContent = `${ang}°`;
+    const fn = window.pywebview?.api?.manual_robot_head;
+    if (!fn) return;
+    try {
+      const res = await fn(ang);
+      if (res) {
+        if (res.robot) updateDevRobotBadge(res.robot);
+        setDevDriveLog(res.cmd || `H,${ang}`, res.reply || '');
+      }
+    } catch (_) {}
+  }
+  function devServoStep() {
+    let next = devServoAngle + devServoDir * 10;
+    if (next > 90) { next = 80; devServoDir = -1; }
+    else if (next < 55) { next = 65; devServoDir = 1; }
+    setDriveKeyVisual('e', true);
+    setTimeout(() => setDriveKeyVisual('e', false), 140);
+    devServoSet(next);
+  }
+  function onDevServoSlider() {
+    const sl = document.getElementById('dev-servo-angle');
+    if (sl) devServoSet(sl.value);
+  }
+  async function devReconnectRobot() {
+    const btn = document.getElementById('btn-dev-drive-reconn');
+    if (btn) { btn.disabled = true; btn.textContent = 'ARANIYOR…'; }
+    try {
+      const st = await window.pywebview?.api?.reconnect_robot?.();
+      if (st) {
+        updateDevRobotBadge(st);
+        setDevDriveLog('RECONNECT', st.connected ? `BAĞLI (${st.port})` : (st.error || 'BAĞLI DEĞİL'));
+      }
+    } catch (_) {} finally {
+      if (btn) { btn.disabled = false; btn.textContent = '↻ BAĞLAN'; }
+    }
+  }
+  window.addEventListener('keydown', e => {
+    if (!isDevDriveActive()) return;
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    const itype = (document.activeElement?.type || '').toLowerCase();
+    if (tag === 'textarea' || tag === 'select' || (tag === 'input' && itype !== 'range')) return;
+    const k = String(e.key || '').toLowerCase();
+    if (['w', 'a', 's', 'd'].includes(k)) {
+      e.preventDefault();
+      if (!e.repeat) devDriveStartKey(k);
+    } else if (k === 'e') {
+      e.preventDefault();
+      if (!e.repeat) devServoStep();
+    } else if (k === ' ' || k === 'x') {
+      e.preventDefault();
+      devDriveStop(false);
+    }
+  });
+  window.addEventListener('keyup', e => {
+    const k = String(e.key || '').toLowerCase();
+    if (['w', 'a', 's', 'd'].includes(k) && devDriveKey === k) {
+      devDriveReleaseKey(k);
+    }
+  });
+  window.addEventListener('blur', () => {
+    if (devDriveKey) devDriveStop(true);
+  });
   function openUserFile(w) { window.pywebview.api.open_user_file(w); }
   async function clearChat() {
     document.getElementById('chat').innerHTML = '';
@@ -1449,12 +2068,715 @@
     return false;
   }
 
-  /* ── Yan çekmece (KARAKTER / HAFIZA / TODOS) ─────────── */
+  /* ── Yan çekmece (KAMERA / KARAKTER / HAFIZA / TODOS) ── */
   let activeDrawerTab = 'karakter';
+  let espCamRunning = false;
+  let arucoRunning = false;
+  let faceRunning = false;
+  let photoModeActive = false;
+  let arucoPollTimer = null;
+  let arucoPolling = false;
+  let facePollTimer = null;
+  let facePolling = false;
+  let usbPollTimer = null;
+  let usbPolling = false;
+  let espCamStreamUrl = 'http://vince-cam.local:81/stream';
+  let espCamCaptureUrl = 'http://vince-cam.local/capture';
+  const BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+
+  function isUsbCamUrl(u) {
+    const s = String(u || '').trim().toLowerCase();
+    return s === 'usb' || s.startsWith('usb://') || /^com\d+$/.test(s);
+  }
+  function clearUsbTimer() {
+    if (usbPollTimer) { clearInterval(usbPollTimer); usbPollTimer = null; }
+    usbPolling = false;
+  }
+
   function isDrawerOpen() {
     const d = document.getElementById('side-drawer');
     return !!(d && d.classList.contains('open'));
   }
+  function syncCamButtons() {
+    const btn = document.getElementById('btn-cam-toggle');
+    const fBtn = document.getElementById('btn-face-toggle');
+    const aBtn = document.getElementById('btn-aruco-toggle');
+    const pBtn = document.getElementById('btn-photo-mode');
+    const pBar = document.getElementById('cam-photo-bar');
+    const fPanel = document.getElementById('cam-face-panel');
+    const hdr = document.getElementById('btn-hdr-cam');
+    if (btn) {
+      btn.textContent = espCamRunning ? '■ KAPAT' : '▶ CANLI';
+      btn.classList.toggle('is-primary', espCamRunning || (!arucoRunning && !faceRunning && !photoModeActive));
+    }
+    if (fBtn) {
+      fBtn.textContent = faceRunning ? '■ YÜZ' : '◎ YÜZ';
+      fBtn.classList.toggle('is-primary', faceRunning);
+    }
+    if (aBtn) {
+      aBtn.textContent = arucoRunning ? '■ ARUCO' : '◎ ARUCO';
+      aBtn.classList.toggle('is-primary', arucoRunning);
+    }
+    if (pBtn) {
+      pBtn.textContent = photoModeActive ? '◉ FOTO' : '◉ FOTO';
+      pBtn.classList.toggle('is-primary', photoModeActive);
+    }
+    if (pBar) pBar.classList.toggle('is-open', photoModeActive);
+    if (fPanel) fPanel.classList.toggle('is-open', faceRunning);
+    if (hdr) hdr.classList.toggle('is-cam-on', espCamRunning || arucoRunning || faceRunning || photoModeActive);
+  }
+  function clearFaceTimer() {
+    if (facePollTimer) { clearInterval(facePollTimer); facePollTimer = null; }
+    facePolling = false;
+  }
+  function renderFaceProfilesList(profiles) {
+    const list = document.getElementById('cam-face-list');
+    if (!list) return;
+    list.textContent = '';
+    const items = Array.isArray(profiles) ? profiles : [];
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cam-face-item-sub';
+      empty.style.padding = '4px 2px';
+      empty.textContent = 'Henüz kayıtlı kişi yok — adını yazıp + KAYDET diyerek kameradan 3 kareyle ekle.';
+      list.appendChild(empty);
+      return;
+    }
+    items.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'cam-face-item';
+      const meta = document.createElement('div');
+      meta.className = 'cam-face-item-meta';
+      const nm = document.createElement('span');
+      nm.className = 'cam-face-item-name';
+      nm.textContent = `${p.name} · ${p.samples || 0} örnek`;
+      const sub = document.createElement('span');
+      sub.className = 'cam-face-item-sub';
+      sub.textContent = p.attitude || p.attitude_preset || '';
+      sub.title = p.attitude || '';
+      meta.appendChild(nm);
+      meta.appendChild(sub);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'todo-del';
+      del.title = 'Kişiyi sil';
+      del.textContent = '✕';
+      del.onclick = () => deleteFaceProfile(p.id || p.name);
+      row.appendChild(meta);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  async function loadFaceProfiles() {
+    const fn = window.pywebview?.api?.list_face_profiles;
+    if (!fn) return;
+    try {
+      const res = await fn();
+      if (res && res.ok) renderFaceProfilesList(res.profiles);
+    } catch (_) {}
+  }
+  async function enrollFaceProfile() {
+    const nameEl = document.getElementById('face-name-input');
+    const presetEl = document.getElementById('face-preset-select');
+    const attEl = document.getElementById('face-attitude-input');
+    const btn = document.getElementById('btn-face-enroll');
+    const msg = document.getElementById('drawer-msg-kamera');
+    const inp = document.getElementById('cam-url-input');
+    const fn = window.pywebview?.api?.enroll_face_profile;
+    if (!fn) return;
+    const name = (nameEl ? nameEl.value : '').trim();
+    if (!name) {
+      if (msg) msg.textContent = 'Önce kaydedilecek kişinin adını yaz.';
+      if (nameEl) nameEl.focus();
+      return;
+    }
+    const preset = presetEl ? presetEl.value : 'samimi';
+    const attitude = (attEl ? attEl.value : '').trim();
+    const url = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+    if (btn) { btn.disabled = true; btn.textContent = 'TARANIYOR…'; }
+    if (msg) msg.textContent = `"${name}" için kameradan 3 yüz örneği alınıyor (kameraya bak)…`;
+    try {
+      const res = await fn(name, '', attitude, preset, url);
+      if (msg && res && res.message) msg.textContent = res.message;
+      if (res && res.profiles) renderFaceProfilesList(res.profiles);
+      if (res && res.ok) {
+        if (nameEl) nameEl.value = '';
+        if (attEl) attEl.value = '';
+      }
+    } catch (_) {
+      if (msg) msg.textContent = 'Yüz kaydı başarısız oldu.';
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '+ KAYDET'; }
+    }
+  }
+  async function deleteFaceProfile(idOrName) {
+    const fn = window.pywebview?.api?.delete_face_profile;
+    const msg = document.getElementById('drawer-msg-kamera');
+    if (!fn) return;
+    try {
+      const res = await fn(idOrName);
+      if (res && res.profiles) renderFaceProfilesList(res.profiles);
+      if (msg && res && res.message) msg.textContent = res.message;
+    } catch (_) {}
+  }
+  async function analyzeFaceEmotionNow() {
+    const fn = window.pywebview?.api?.analyze_face_emotion_now;
+    const btn = document.getElementById('btn-face-emotion');
+    const msg = document.getElementById('drawer-msg-kamera');
+    const tel = document.getElementById('cam-telemetry');
+    const inp = document.getElementById('cam-url-input');
+    if (!fn) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'ANALİZ…'; }
+    if (msg) msg.textContent = 'Duygu durumu analiz ediliyor…';
+    try {
+      const url = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+      const res = await fn(url);
+      if (res && res.message) {
+        if (msg) msg.textContent = res.message;
+        if (tel && res.ok && res.face_found) tel.textContent = res.message;
+      }
+    } catch (_) {
+      if (msg) msg.textContent = 'Duygu analizi yapılamadı.';
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'DUYGU OKU'; }
+    }
+  }
+  async function onFaceOptionsToggle() {
+    const mot = document.getElementById('opt-aruco-motors');
+    const tone = document.getElementById('opt-face-auto-tone');
+    try {
+      await window.pywebview?.api?.set_face_vision_options?.(
+        mot ? !!mot.checked : null,
+        tone ? !!tone.checked : null
+      );
+    } catch (_) {}
+  }
+  async function stopFaceVision(resetStage = true) {
+    clearFaceTimer();
+    const wasRunning = faceRunning;
+    faceRunning = false;
+    try { await window.pywebview?.api?.stop_face_vision?.(); } catch (_) {}
+    if (resetStage && !espCamRunning && !arucoRunning) {
+      replaceCamImgNode();
+      const stage = document.getElementById('cam-stage');
+      const tag = document.getElementById('cam-hud-tag');
+      if (stage) stage.classList.remove('is-live', 'is-snap');
+      if (tag) tag.textContent = 'KAPALI';
+    }
+    syncCamButtons();
+    if (wasRunning) {
+      const msg = document.getElementById('drawer-msg-kamera');
+      if (msg) msg.textContent = 'Yüz tanıma durduruldu — sensör 5 sn içinde uykuya geçecek.';
+    }
+  }
+  async function pollFaceFrame() {
+    if (!faceRunning || facePolling) return;
+    const fn = window.pywebview?.api?.get_face_vision_snapshot;
+    if (!fn) return;
+    facePolling = true;
+    try {
+      const snap = await fn(true);
+      if (!snap || !faceRunning) return;
+      if (!snap.running) {
+        await stopFaceVision(true);
+        return;
+      }
+      const stage = document.getElementById('cam-stage');
+      const tag = document.getElementById('cam-hud-tag');
+      const tel = document.getElementById('cam-telemetry');
+      const img = document.getElementById('cam-stream-img');
+      if (snap.frame_b64 && img) {
+        img.src = 'data:image/jpeg;base64,' + snap.frame_b64;
+        if (stage) { stage.classList.remove('is-snap'); stage.classList.add('is-live'); }
+      }
+      if (tag) {
+        if (!snap.connected) tag.textContent = 'YÜZ BAĞLANIYOR…';
+        else if (snap.person) {
+          const em = snap.emotion && snap.emotion.label ? (' · ' + snap.emotion.label) : '';
+          tag.textContent = `${snap.person.name}${em}`;
+        } else {
+          tag.textContent = 'YÜZ ARANIYOR';
+        }
+      }
+      if (tel) {
+        tel.textContent = snap.connected
+          ? `${snap.status_text} · ${snap.fps} FPS`
+          : (snap.status_text || 'Kamera bekleniyor…');
+      }
+    } catch (_) {} finally {
+      facePolling = false;
+    }
+  }
+  async function startFaceVision() {
+    photoModeActive = false;
+    if (arucoRunning) await stopArucoVision(false);
+    await stopEspCamera(false);
+    const fn = window.pywebview?.api?.start_face_vision;
+    const inp = document.getElementById('cam-url-input');
+    const mot = document.getElementById('opt-aruco-motors');
+    const tone = document.getElementById('opt-face-auto-tone');
+    const stage = document.getElementById('cam-stage');
+    const tag = document.getElementById('cam-hud-tag');
+    const msg = document.getElementById('drawer-msg-kamera');
+    if (!fn) return;
+    const rawUrl = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+    const drive = !!(mot && mot.checked);
+    const autoTone = tone ? !!tone.checked : true;
+    replaceCamImgNode();
+    if (stage) { stage.classList.remove('is-snap'); stage.classList.add('is-live'); }
+    if (tag) tag.textContent = 'YÜZ BAŞLIYOR…';
+    if (msg) msg.textContent = '';
+    try {
+      const res = await fn(rawUrl, drive, autoTone);
+      if (!res || !res.ok) {
+        if (stage) stage.classList.remove('is-live');
+        if (tag) tag.textContent = 'KAPALI';
+        if (msg) msg.textContent = (res && res.message) ? res.message : 'Yüz tanıma başlatılamadı.';
+        return;
+      }
+      faceRunning = true;
+      syncCamButtons();
+      loadFaceProfiles();
+      clearFaceTimer();
+      facePollTimer = setInterval(pollFaceFrame, 50);
+      pollFaceFrame();
+    } catch (_) {
+      if (msg) msg.textContent = 'Yüz tanıma başlatılamadı.';
+    }
+  }
+  async function toggleFaceVision() {
+    if (faceRunning) await stopFaceVision(true);
+    else await startFaceVision();
+  }
+  function clearArucoTimer() {
+    if (arucoPollTimer) { clearInterval(arucoPollTimer); arucoPollTimer = null; }
+    arucoPolling = false;
+  }
+  async function stopArucoVision(resetStage = true) {
+    clearArucoTimer();
+    const wasRunning = arucoRunning;
+    arucoRunning = false;
+    try { await window.pywebview?.api?.stop_aruco_vision?.(); } catch (_) {}
+    if (resetStage && !espCamRunning) {
+      replaceCamImgNode();
+      const stage = document.getElementById('cam-stage');
+      const tag = document.getElementById('cam-hud-tag');
+      if (stage) stage.classList.remove('is-live', 'is-snap');
+      if (tag) tag.textContent = 'KAPALI';
+    }
+    syncCamButtons();
+    if (wasRunning) {
+      const msg = document.getElementById('drawer-msg-kamera');
+      if (msg) msg.textContent = 'ArUco durduruldu (S) — sensör 5 sn içinde uykuya geçecek.';
+      setTimeout(() => { if (!espCamRunning && !arucoRunning && isDrawerOpen() && activeDrawerTab === 'kamera') refreshEspCamStatus(); }, 5800);
+    }
+  }
+  async function pollArucoFrame() {
+    if (!arucoRunning || arucoPolling) return;
+    const fn = window.pywebview?.api?.get_aruco_snapshot;
+    if (!fn) return;
+    arucoPolling = true;
+    try {
+      const snap = await fn(true);
+      if (!snap || !arucoRunning) return;
+      if (!snap.running) {
+        await stopArucoVision(true);
+        return;
+      }
+      const stage = document.getElementById('cam-stage');
+      const tag = document.getElementById('cam-hud-tag');
+      const tel = document.getElementById('cam-telemetry');
+      const img = document.getElementById('cam-stream-img');
+      if (snap.frame_b64 && img) {
+        img.src = 'data:image/jpeg;base64,' + snap.frame_b64;
+        if (stage) { stage.classList.remove('is-snap'); stage.classList.add('is-live'); }
+      }
+      if (tag) tag.textContent = snap.connected ? ('ARUCO · ' + snap.state) : 'BAĞLANIYOR…';
+      if (tel) {
+        const ids = Array.isArray(snap.detected_ids) && snap.detected_ids.length ? snap.detected_ids.join(', ') : 'yok';
+        const mod = snap.drive_motors ? 'MOTOR AKTİF' : 'SİMÜLASYON';
+        tel.textContent = snap.connected
+          ? `${mod} · ${snap.state} · KOMUT: ${snap.vince_cmd} · ETİKET: ${ids} · ${snap.fps} FPS`
+          : (snap.status_text || 'Kamera bekleniyor…');
+      }
+    } catch (_) {} finally {
+      arucoPolling = false;
+    }
+  }
+  async function startArucoVision() {
+    photoModeActive = false;
+    if (faceRunning) await stopFaceVision(false);
+    await stopEspCamera();
+    const fn = window.pywebview?.api?.start_aruco_vision;
+    const inp = document.getElementById('cam-url-input');
+    const mot = document.getElementById('opt-aruco-motors');
+    const stage = document.getElementById('cam-stage');
+    const tag = document.getElementById('cam-hud-tag');
+    const msg = document.getElementById('drawer-msg-kamera');
+    if (!fn) return;
+    const rawUrl = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+    const drive = !!(mot && mot.checked);
+    replaceCamImgNode();
+    if (stage) { stage.classList.remove('is-snap'); stage.classList.add('is-live'); }
+    if (tag) tag.textContent = 'ARUCO BAŞLIYOR…';
+    if (msg) msg.textContent = '';
+    try {
+      const res = await fn(rawUrl, drive);
+      if (!res || !res.ok) {
+        if (stage) stage.classList.remove('is-live');
+        if (tag) tag.textContent = 'KAPALI';
+        if (msg) msg.textContent = (res && res.message) ? res.message : 'ArUco başlatılamadı.';
+        return;
+      }
+      arucoRunning = true;
+      syncCamButtons();
+      clearArucoTimer();
+      arucoPollTimer = setInterval(pollArucoFrame, 33);
+      pollArucoFrame();
+    } catch (_) {
+      if (msg) msg.textContent = 'ArUco başlatılamadı.';
+    }
+  }
+  async function toggleArucoVision() {
+    if (arucoRunning) await stopArucoVision(true);
+    else await startArucoVision();
+  }
+  async function onArucoMotorsToggle() {
+    const mot = document.getElementById('opt-aruco-motors');
+    const enabled = !!(mot && mot.checked);
+    try { await window.pywebview?.api?.set_aruco_drive_motors?.(enabled); } catch (_) {}
+    if (faceRunning) onFaceOptionsToggle();
+  }
+  function replaceCamImgNode() {
+    const stage = document.getElementById('cam-stage');
+    const oldImg = document.getElementById('cam-stream-img');
+    if (!stage || !oldImg) return null;
+    oldImg.onload = null;
+    oldImg.onerror = null;
+    oldImg.src = BLANK_GIF;
+    const fresh = document.createElement('img');
+    fresh.id = 'cam-stream-img';
+    fresh.alt = 'ESP32-CAM Canlı Görüntü';
+    stage.replaceChild(fresh, oldImg);
+    return fresh;
+  }
+  async function stopEspCamera(keepSnapshot = false) {
+    clearUsbTimer();
+    espCamRunning = false;
+    try { await window.pywebview?.api?.stop_usb_preview?.(); } catch (_) {}
+    const stage = document.getElementById('cam-stage');
+    const tag = document.getElementById('cam-hud-tag');
+    if (!keepSnapshot) {
+      replaceCamImgNode();
+      if (stage) { stage.classList.remove('is-live', 'is-snap'); }
+      if (tag) tag.textContent = 'KAPALI';
+    } else {
+      if (stage) stage.classList.remove('is-live');
+    }
+    syncCamButtons();
+  }
+  async function setCameraUsbMode() {
+    const inp = document.getElementById('cam-url-input');
+    if (inp) inp.value = 'usb://auto';
+    await saveEspCamUrl();
+    await refreshEspCamStatus();
+  }
+  async function pollUsbPreviewFrame() {
+    if (!espCamRunning || usbPolling) return;
+    const fn = window.pywebview?.api?.get_usb_preview_snapshot;
+    if (!fn) return;
+    usbPolling = true;
+    try {
+      const snap = await fn(true);
+      if (!snap || !espCamRunning) return;
+      if (!snap.running) {
+        await stopEspCamera(false);
+        return;
+      }
+      const stage = document.getElementById('cam-stage');
+      const tag = document.getElementById('cam-hud-tag');
+      const tel = document.getElementById('cam-telemetry');
+      const img = document.getElementById('cam-stream-img');
+      if (snap.frame_b64 && img) {
+        img.src = 'data:image/jpeg;base64,' + snap.frame_b64;
+        if (stage) { stage.classList.remove('is-snap'); stage.classList.add('is-live'); }
+      }
+      if (tag) tag.textContent = snap.connected ? `USB CANLI · ${snap.fps || 0} FPS` : 'USB BAĞLANIYOR…';
+      if (tel && snap.status_text) tel.textContent = snap.status_text;
+    } catch (_) {} finally {
+      usbPolling = false;
+    }
+  }
+  async function loadEspCamConfig() {
+    const fn = window.pywebview?.api?.get_camera_config;
+    const inp = document.getElementById('cam-url-input');
+    const resEl = document.getElementById('cam-res-select');
+    const fpsEl = document.getElementById('cam-fps-select');
+    if (!fn) return;
+    try {
+      const res = await fn();
+      if (res && res.ok) {
+        espCamStreamUrl = res.stream_url || espCamStreamUrl;
+        espCamCaptureUrl = res.capture_url || espCamCaptureUrl;
+        if (inp) inp.value = espCamStreamUrl;
+        if (resEl && res.resolution) resEl.value = String(res.resolution);
+        if (fpsEl && res.fps) {
+          const fv = String(res.fps);
+          if (Array.from(fpsEl.options).some(o => o.value === fv)) fpsEl.value = fv;
+        }
+      }
+    } catch (_) {}
+  }
+  async function applyEspCamSettings() {
+    const fn = window.pywebview?.api?.apply_camera_settings;
+    const resEl = document.getElementById('cam-res-select');
+    const fpsEl = document.getElementById('cam-fps-select');
+    const inp = document.getElementById('cam-url-input');
+    const msg = document.getElementById('drawer-msg-kamera');
+    const btn = document.getElementById('btn-cam-apply');
+    if (!fn) return;
+    const resolution = resEl ? resEl.value : 'vga';
+    const fps = fpsEl ? parseInt(fpsEl.value, 10) || 30 : 30;
+    const url = inp ? inp.value.trim() : espCamStreamUrl;
+    if (btn) btn.disabled = true;
+    if (msg) msg.textContent = 'Kamera ayarları uygulanıyor…';
+    try {
+      const res = await fn(fps, resolution, url);
+      if (res && msg) msg.textContent = res.message || 'Ayarlar uygulandı.';
+      if (res && res.applied_live) refreshEspCamStatus();
+    } catch (_) {
+      if (msg) msg.textContent = 'Kamera ayarları gönderilemedi.';
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  async function saveEspCamUrl() {
+    const inp = document.getElementById('cam-url-input');
+    const msg = document.getElementById('drawer-msg-kamera');
+    const fn = window.pywebview?.api?.save_camera_url;
+    if (!inp || !fn) return;
+    try {
+      const res = await fn(inp.value.trim());
+      if (res && res.ok) {
+        espCamStreamUrl = res.stream_url || espCamStreamUrl;
+        espCamCaptureUrl = res.capture_url || espCamCaptureUrl;
+        inp.value = espCamStreamUrl;
+        if (msg) msg.textContent = res.message || 'Kaydedildi.';
+        if (espCamRunning) {
+          await stopEspCamera();
+          await startEspCamera();
+        }
+      }
+    } catch (_) {
+      if (msg) msg.textContent = 'Adres kaydedilemedi.';
+    }
+  }
+  async function refreshEspCamStatus() {
+    const fn = window.pywebview?.api?.get_esp_cam_status;
+    const tel = document.getElementById('cam-telemetry');
+    const inp = document.getElementById('cam-url-input');
+    if (!fn || !tel) return;
+    tel.textContent = 'ESP32-CAM durumu sorgulanıyor…';
+    try {
+      const res = await fn(inp ? inp.value.trim() : espCamStreamUrl);
+      if (res) {
+        if (res.stream_url) {
+          espCamStreamUrl = res.stream_url;
+          if (inp && res.online) inp.value = res.stream_url;
+        }
+        if (res.capture_url) espCamCaptureUrl = res.capture_url;
+        const resEl = document.getElementById('cam-res-select');
+        const fpsEl = document.getElementById('cam-fps-select');
+        if (res.online && resEl && res.resolution) resEl.value = String(res.resolution);
+        if (res.online && fpsEl && res.fps) {
+          const fv = String(res.fps);
+          if (Array.from(fpsEl.options).some(o => o.value === fv)) fpsEl.value = fv;
+        }
+        tel.textContent = res.summary || (res.online ? 'ESP32-CAM çevrimiçi.' : 'ESP32-CAM erişilemiyor.');
+      }
+    } catch (_) {
+      tel.textContent = 'Durum okunamadı.';
+    }
+  }
+  async function startEspCamera() {
+    photoModeActive = false;
+    if (faceRunning) await stopFaceVision(false);
+    if (arucoRunning) await stopArucoVision(false);
+    const inp = document.getElementById('cam-url-input');
+    const stage = document.getElementById('cam-stage');
+    const tag = document.getElementById('cam-hud-tag');
+    const msg = document.getElementById('drawer-msg-kamera');
+    const rawUrl = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+    const img = replaceCamImgNode();
+    if (!img) return;
+    espCamRunning = true;
+    syncCamButtons();
+    if (stage) { stage.classList.remove('is-snap'); stage.classList.add('is-live'); }
+    if (tag) tag.textContent = isUsbCamUrl(rawUrl) ? 'USB BAĞLANIYOR…' : 'BAĞLANIYOR…';
+    if (msg) msg.textContent = '';
+    if (isUsbCamUrl(rawUrl)) {
+      const fn = window.pywebview?.api?.start_usb_preview;
+      if (!fn) {
+        await stopEspCamera();
+        if (msg) msg.textContent = 'USB kamera köprüsü hazır değil.';
+        return;
+      }
+      try {
+        const res = await fn(rawUrl);
+        if (!res || !res.ok) {
+          await stopEspCamera();
+          if (msg) msg.textContent = (res && res.message) ? res.message : 'USB kamera başlatılamadı.';
+          return;
+        }
+        clearUsbTimer();
+        usbPollTimer = setInterval(pollUsbPreviewFrame, 35);
+        pollUsbPreviewFrame();
+      } catch (_) {
+        await stopEspCamera();
+        if (msg) msg.textContent = 'USB kamera başlatılamadı.';
+      }
+      return;
+    }
+    img.onload = () => {
+      if (espCamRunning && tag) tag.textContent = 'CANLI';
+    };
+    img.onerror = () => {
+      if (!espCamRunning) return;
+      stopEspCamera();
+      if (msg) msg.textContent = 'Akışa bağlanılamadı — adresi veya Wi-Fi bağlantısını kontrol et.';
+    };
+    const sep = rawUrl.includes('?') ? '&' : '?';
+    img.src = rawUrl + sep + '_t=' + Date.now();
+  }
+  async function toggleEspCamera() {
+    if (espCamRunning) {
+      await stopEspCamera();
+      const msg = document.getElementById('drawer-msg-kamera');
+      if (msg) msg.textContent = 'Akış kesildi — sensör 5 sn içinde uykuya geçecek.';
+      setTimeout(() => { if (!espCamRunning && isDrawerOpen() && activeDrawerTab === 'kamera') refreshEspCamStatus(); }, 5800);
+    } else {
+      await startEspCamera();
+    }
+  }
+  async function togglePhotoMode() {
+    photoModeActive = !photoModeActive;
+    const stage = document.getElementById('cam-stage');
+    const tag = document.getElementById('cam-hud-tag');
+    const msg = document.getElementById('drawer-msg-kamera');
+    if (photoModeActive) {
+      if (faceRunning) await stopFaceVision(false);
+      if (arucoRunning) await stopArucoVision(false);
+      if (espCamRunning) await stopEspCamera(false);
+      if (tag && (!stage || !stage.classList.contains('is-snap'))) tag.textContent = 'FOTO MODU';
+      if (msg) msg.textContent = 'Fotoğraf modu aktif — sensör sadece çekimde uyanır ve Resimler/Vince_Kamera içine kaydeder.';
+    } else {
+      if (stage && !espCamRunning && !arucoRunning) {
+        stage.classList.remove('is-snap');
+        replaceCamImgNode();
+      }
+      if (tag && !espCamRunning && !arucoRunning) tag.textContent = 'KAPALI';
+      if (msg) msg.textContent = '';
+    }
+    syncCamButtons();
+  }
+  async function takeEspPhoto() {
+    const fn = window.pywebview?.api?.take_camera_photo;
+    if (!fn) { return captureEspSnapshot(); }
+    const stage = document.getElementById('cam-stage');
+    const tag = document.getElementById('cam-hud-tag');
+    const msg = document.getElementById('drawer-msg-kamera');
+    const inp = document.getElementById('cam-url-input');
+    const resEl = document.getElementById('cam-res-select');
+    const btnSnap = document.getElementById('btn-cam-snap');
+    const btnShut = document.getElementById('btn-photo-shutter');
+    const wasLive = espCamRunning;
+    const wasAruco = arucoRunning;
+    const wasFace = faceRunning;
+    if (wasFace) await stopFaceVision(false);
+    if (wasAruco) await stopArucoVision(false);
+    if (wasLive) await stopEspCamera(false);
+    if (btnSnap) btnSnap.disabled = true;
+    if (btnShut) btnShut.disabled = true;
+    if (tag) tag.textContent = 'ÇEKİLİYOR…';
+    if (msg) msg.textContent = 'Fotoğraf çekiliyor…';
+    try {
+      const url = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+      const resolution = resEl ? resEl.value : '';
+      const res = await fn(url, resolution);
+      if (res && res.ok && res.frame_b64) {
+        const img = replaceCamImgNode();
+        if (img) img.src = 'data:image/jpeg;base64,' + res.frame_b64;
+        if (stage) {
+          stage.classList.remove('is-live', 'is-flash');
+          stage.classList.add('is-snap');
+          void stage.offsetWidth;
+          stage.classList.add('is-flash');
+        }
+        if (tag) tag.textContent = 'FOTO KAYDEDİLDİ';
+        if (msg) msg.textContent = res.message || 'Fotoğraf kaydedildi.';
+      } else {
+        if (tag) tag.textContent = photoModeActive ? 'FOTO MODU' : 'KAPALI';
+        if (msg) msg.textContent = (res && res.message) ? res.message : 'Fotoğraf çekilemedi.';
+      }
+    } catch (_) {
+      if (tag) tag.textContent = photoModeActive ? 'FOTO MODU' : 'KAPALI';
+      if (msg) msg.textContent = 'Fotoğraf çekilemedi — bağlantıyı kontrol et.';
+    } finally {
+      if (btnSnap) btnSnap.disabled = false;
+      if (btnShut) btnShut.disabled = false;
+    }
+  }
+  async function openCamPhotosFolder() {
+    try {
+      const res = await window.pywebview?.api?.open_camera_photos_folder?.();
+      if (res && !res.ok && res.message) {
+        const msg = document.getElementById('drawer-msg-kamera');
+        if (msg) msg.textContent = res.message;
+      }
+    } catch (_) {}
+  }
+  async function captureEspSnapshot() {
+    if (arucoRunning) await stopArucoVision(false);
+    stopEspCamera();
+    const stage = document.getElementById('cam-stage');
+    const tag = document.getElementById('cam-hud-tag');
+    const msg = document.getElementById('drawer-msg-kamera');
+    const inp = document.getElementById('cam-url-input');
+    let capUrl = espCamCaptureUrl;
+    try {
+      const raw = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+      const u = new URL(raw.startsWith('http') ? raw : ('http://' + raw));
+      capUrl = `${u.protocol}//${u.hostname}/capture`;
+    } catch (_) {}
+    const img = replaceCamImgNode();
+    if (!img) return;
+    if (stage) stage.classList.add('is-snap');
+    if (tag) tag.textContent = 'KARE ALINIYOR…';
+    if (msg) msg.textContent = '';
+    img.onload = () => {
+      if (tag) tag.textContent = 'TEK KARE';
+      if (msg) msg.textContent = 'Tek kare alındı — sensör 5 sn sonra otomatik uykuya geçer.';
+    };
+    img.onerror = () => {
+      if (stage) stage.classList.remove('is-snap');
+      if (tag) tag.textContent = 'KAPALI';
+      if (msg) msg.textContent = 'Tek kare alınamadı — ESP32-CAM bağlantısını kontrol et.';
+    };
+    img.src = capUrl + '?_t=' + Date.now();
+  }
+  function openEspCamInBrowser() {
+    const inp = document.getElementById('cam-url-input');
+    const url = (inp && inp.value.trim()) ? inp.value.trim() : espCamStreamUrl;
+    openUrl(url);
+  }
+  function toggleCameraDrawer() {
+    if (isDrawerOpen() && activeDrawerTab === 'kamera') {
+      closeDrawer();
+    } else {
+      openDrawer('kamera');
+    }
+  }
+
   function openDrawer(tab = 'karakter') {
     const bd = document.getElementById('drawer-backdrop');
     const dr = document.getElementById('side-drawer');
@@ -1463,18 +2785,30 @@
     switchDrawerTab(tab);
   }
   function closeDrawer() {
+    if (faceRunning) stopFaceVision(true);
+    if (arucoRunning) stopArucoVision(true);
+    if (espCamRunning) stopEspCamera();
     const bd = document.getElementById('drawer-backdrop');
     const dr = document.getElementById('side-drawer');
     if (bd) bd.classList.remove('open');
     if (dr) { dr.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); }
   }
   async function switchDrawerTab(tab) {
-    activeDrawerTab = (tab === 'hafiza' || tab === 'todos' || tab === 'rutinler') ? tab : 'karakter';
+    const nextTab = (tab === 'kamera' || tab === 'hafiza' || tab === 'todos' || tab === 'rutinler') ? tab : 'karakter';
+    if (activeDrawerTab === 'kamera' && nextTab !== 'kamera') {
+      if (faceRunning) await stopFaceVision(true);
+      if (arucoRunning) await stopArucoVision(true);
+      if (espCamRunning) await stopEspCamera();
+    }
+    activeDrawerTab = nextTab;
     document.querySelectorAll('.drawer-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === activeDrawerTab));
     document.querySelectorAll('.drawer-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + activeDrawerTab));
     const ext = document.getElementById('drawer-ext-btn');
-    if (ext) ext.style.display = (activeDrawerTab === 'todos' || activeDrawerTab === 'rutinler') ? 'none' : '';
-    if (activeDrawerTab === 'todos') {
+    if (ext) ext.style.display = (activeDrawerTab === 'kamera' || activeDrawerTab === 'todos' || activeDrawerTab === 'rutinler') ? 'none' : '';
+    if (activeDrawerTab === 'kamera') {
+      await loadEspCamConfig();
+      await refreshEspCamStatus();
+    } else if (activeDrawerTab === 'todos') {
       await loadTodos();
     } else if (activeDrawerTab === 'rutinler') {
       await loadRoutines();
@@ -1813,6 +3147,114 @@
     const res = await window.pywebview.api.spotify_login(cid);
     setMsg(res.message);
   }
+  async function fillCurrentWifiSsid() {
+    const inp = document.getElementById('opt_cam_wifi_ssid');
+    const out = document.getElementById('cam-wifi-res');
+    const fn = window.pywebview?.api?.get_current_wifi_ssid;
+    if (!fn) return;
+    try {
+      const res = await fn();
+      if (res && res.ok && res.ssid) {
+        if (inp) inp.value = res.ssid;
+        if (out) { out.className = 'test-res is-ok'; out.textContent = `Bilgisayarın ağı dolduruldu: "${res.ssid}" — şifreyi girip BAĞLA'ya bas.`; }
+      } else if (out) {
+        out.className = 'test-res';
+        out.textContent = (res && res.message) ? res.message : 'Mevcut Wi-Fi adı okunamadı.';
+      }
+    } catch (_) {
+      if (out) { out.className = 'test-res'; out.textContent = 'Mevcut Wi-Fi adı okunamadı.'; }
+    }
+  }
+  function populateCamWifiPorts(ports) {
+    const sel = document.getElementById('opt_cam_wifi_port');
+    if (!sel) return;
+    const prev = sel.value || 'auto';
+    sel.textContent = '';
+    const baseOpts = [
+      { v: 'auto', t: 'Otomatik (USB / Wi-Fi)' },
+      { v: 'wifi', t: 'Sadece Kablosuz (Wi-Fi)' },
+    ];
+    baseOpts.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.v; opt.textContent = o.t;
+      sel.appendChild(opt);
+    });
+    if (Array.isArray(ports)) {
+      ports.forEach(p => {
+        const dev = typeof p === 'string' ? p : String(p?.device || '');
+        if (!dev) return;
+        const desc = typeof p === 'string' ? dev : String(p?.description || dev);
+        const opt = document.createElement('option');
+        opt.value = dev;
+        opt.textContent = `USB: ${desc}`;
+        sel.appendChild(opt);
+      });
+    }
+    if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+  }
+  async function configureCameraWifi() {
+    const ssidEl = document.getElementById('opt_cam_wifi_ssid');
+    const passEl = document.getElementById('opt_cam_wifi_pass');
+    const portEl = document.getElementById('opt_cam_wifi_port');
+    const btn = document.getElementById('btn-cam-wifi-connect');
+    const out = document.getElementById('cam-wifi-res');
+    const fn = window.pywebview?.api?.configure_camera_wifi;
+    if (!fn) return;
+    const ssid = (ssidEl ? ssidEl.value : '').trim();
+    const pass = passEl ? passEl.value : '';
+    const port = portEl ? portEl.value : 'auto';
+    if (!ssid) {
+      if (out) { out.className = 'test-res'; out.textContent = 'Önce bağlanılacak Wi-Fi ağ adını (SSID) gir.'; }
+      if (ssidEl) ssidEl.focus();
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = 'BAĞLANIYOR…'; }
+    if (out) { out.className = 'test-res'; out.textContent = `"${ssid}" ağına bağlanılıyor (en fazla 15 sn)…`; }
+    try {
+      const res = await fn(ssid, pass, port, espCamStreamUrl);
+      if (out) {
+        out.className = 'test-res' + (res && res.ok ? ' is-ok' : '');
+        out.textContent = (res && res.message) ? res.message : 'İşlem tamamlanamadı.';
+      }
+      if (res && res.ok && res.stream_url) {
+        espCamStreamUrl = res.stream_url;
+        const camInp = document.getElementById('cam-url-input');
+        if (camInp) camInp.value = res.stream_url;
+      }
+    } catch (_) {
+      if (out) { out.className = 'test-res'; out.textContent = 'Kamera Wi-Fi ayarı gönderilemedi.'; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'BAĞLA'; }
+    }
+  }
+  async function testEmailConnection() {
+    const addr = (document.getElementById('email_address')?.value || '').trim();
+    const pw = (document.getElementById('email_app_password')?.value || '').trim();
+    const out = document.getElementById('email-test-res');
+    const btn = document.getElementById('btn-email-test');
+    const badge = document.getElementById('email-badge');
+    if (!addr || !pw) {
+      if (out) { out.className = 'test-res'; out.textContent = 'Önce Gmail adresini ve 16 haneli Uygulama Şifresini gir.'; }
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = 'TEST...'; }
+    if (out) { out.className = 'test-res'; out.textContent = 'Gmail IMAP bağlantısı test ediliyor…'; }
+    try {
+      const res = await window.pywebview.api.test_email_connection(addr, pw);
+      if (out) {
+        out.className = 'test-res' + (res && res.ok ? ' is-ok' : '');
+        out.textContent = (res && res.message) ? res.message : 'Bağlantı test edilemedi.';
+      }
+      if (badge) {
+        badge.textContent = (res && res.ok) ? 'BAĞLI' : 'OPSİYONEL';
+        badge.className = 'badge' + (res && res.ok ? ' ok' : '');
+      }
+    } catch (_) {
+      if (out) { out.className = 'test-res'; out.textContent = 'E-posta bağlantı testi başarısız.'; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'TEST ET'; }
+    }
+  }
   function setMusicPlaying(playing) {
     isMusicPlaying = !!playing;
     vinylDirty = true;
@@ -1912,11 +3354,18 @@
   function syncRobotFields() {
     const modeEl = document.getElementById('opt_robot_mode');
     const portEl = document.getElementById('opt_robot_port');
+    const portField = document.getElementById('robot-port-field');
+    const wifiField = document.getElementById('robot-wifi-field');
+    const wifiEl = document.getElementById('opt_robot_wifi_host');
     const baudEl = document.getElementById('opt_robot_baud');
     const baudField = document.getElementById('robot-baud-field');
     if (!modeEl) return;
     const isSerial = modeEl.value === 'serial';
+    const isWifi = modeEl.value === 'wifi';
     if (portEl) portEl.disabled = !isSerial;
+    if (portField) portField.style.display = isWifi ? 'none' : '';
+    if (wifiField) wifiField.style.display = isWifi ? '' : 'none';
+    if (wifiEl) wifiEl.disabled = !isWifi;
     if (baudEl) baudEl.disabled = !isSerial;
     if (baudField) baudField.style.display = isSerial ? '' : 'none';
   }
@@ -1940,6 +3389,7 @@
       if (Array.isArray(ports)) {
         const portList = ports.length ? ports : [{ device: 'COM3', description: 'COM3' }];
         populateSelectOptions('opt_robot_port', portList, curPort, null);
+        populateCamWifiPorts(ports);
       }
     } catch (_) {}
   }
@@ -1964,11 +3414,17 @@
   let canCancelSettings = false;
   let activeSetupTab = 'all';
   function switchSetupTab(tab) {
-    const valid = (tab === 'api' || tab === 'modules' || tab === 'hardware' || tab === 'all') ? tab : 'all';
+    const valid = (tab === 'api' || tab === 'modules' || tab === 'hardware' || tab === 'developer' || tab === 'all') ? tab : 'all';
     if (activeSetupTab !== valid && valid !== 'hardware' && valid !== 'all') {
       stopMicTestSafe();
     }
+    if (activeSetupTab !== valid && valid !== 'developer' && valid !== 'all') {
+      devDriveStop(true);
+    }
     activeSetupTab = valid;
+    if (valid === 'developer' || valid === 'all') {
+      window.pywebview?.api?.get_robot_status?.().then(st => { if (st) updateDevRobotBadge(st); }).catch(() => {});
+    }
     document.querySelectorAll('.setup-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.setupTab === valid);
     });
@@ -2012,10 +3468,13 @@
     const rModeEl = document.getElementById('opt_robot_mode');
     const rPortEl = document.getElementById('opt_robot_port');
     const rBaudEl = document.getElementById('opt_robot_baud');
+    const rWifiEl = document.getElementById('opt_robot_wifi_host');
     await window.pywebview.api.save_and_start({
       gemini_key: gemini,
       spotify_id: document.getElementById('spotify_id').value.trim(),
       evren_key: document.getElementById('evren_key').value.trim(),
+      email_address: (document.getElementById('email_address')?.value || '').trim(),
+      email_app_password: (document.getElementById('email_app_password')?.value || '').trim(),
       voice: selectedVoice,
       work_voice: wVoiceEl ? wVoiceEl.value : 'Fenrir',
       snap_apps_str: snapAppsEl ? snapAppsEl.value.trim() : 'spotify, antigravity, firefox',
@@ -2041,6 +3500,8 @@
       robot_mode: rModeEl ? rModeEl.value : 'mock',
       robot_port: rPortEl ? (rPortEl.value || 'COM3') : 'COM3',
       robot_baud: rBaudEl ? (parseInt(rBaudEl.value, 10) || 115200) : 115200,
+      robot_wifi_host: rWifiEl ? (rWifiEl.value.trim() || 'vince-robot.local') : 'vince-robot.local',
+      robot_wifi_port: 4210,
     });
     canCancelSettings = false;
     const backBtn = document.getElementById('btn-setup-back');
@@ -2241,32 +3702,34 @@
     if (!line || !statusEl || !btn || !st) return;
     const mode = String(st.mode || 'mock').toLowerCase();
     statusEl.textContent = '';
-    if (mode !== 'serial') {
+    if (mode !== 'serial' && mode !== 'wifi') {
       line.classList.remove('is-ok');
       statusEl.textContent = 'HW: MOCK';
       btn.style.display = 'none';
       return;
     }
-    const port = String(st.port || 'COM3');
+    const label = mode === 'wifi'
+      ? `WIFI (${String(st.ip || st.host || 'vince-robot.local')})`
+      : String(st.port || 'COM3');
     btn.style.display = '';
     if (st.connected) {
       line.classList.add('is-ok');
-      statusEl.textContent = `HW: ${port} · BAĞLI`;
+      statusEl.textContent = `HW: ${label} · BAĞLI`;
       btn.textContent = '↻';
-      btn.title = 'Seri port bağlantısını yenile';
+      btn.title = mode === 'wifi' ? 'Wi-Fi robot bağlantısını yenile' : 'Seri port bağlantısını yenile';
     } else {
       line.classList.remove('is-ok');
       const sp = document.createElement('span');
       sp.className = 'sys-warn';
-      sp.appendChild(document.createTextNode(`HW: ${port} · BAĞLI DEĞİL`));
+      sp.appendChild(document.createTextNode(`HW: ${label} · BAĞLI DEĞİL`));
       const ico = document.createElement('span');
       ico.className = 'warn-ico';
-      ico.title = st.error || 'Seri port açılamadı';
+      ico.title = st.error || (mode === 'wifi' ? 'Wi-Fi robot erişilemiyor' : 'Seri port açılamadı');
       ico.textContent = '!';
       sp.appendChild(ico);
       statusEl.appendChild(sp);
       btn.textContent = '↻ BAĞLAN';
-      btn.title = st.error ? `Yeniden bağlan (${st.error})` : 'Seri porta yeniden bağlan';
+      btn.title = st.error ? `Yeniden bağlan (${st.error})` : 'Robota yeniden bağlan';
     }
   }
 
@@ -2279,8 +3742,8 @@
       const st = await fn();
       renderRobotStatus(st);
       if (st) {
-        const txt = st.mode === 'serial'
-          ? (st.connected ? `donanım: ${st.port} bağlandı.` : `donanım: ${st.port} bağlanamadı (${st.error || 'port yok'}).`)
+        const txt = (st.mode === 'serial' || st.mode === 'wifi')
+          ? (st.connected ? `donanım: ${st.port} bağlandı.` : `donanım: ${st.port} bağlanamadı (${st.error || 'erişilemiyor'}).`)
           : 'donanım: Mock modu etkin.';
         addMessage('tool', txt);
       }
@@ -2321,6 +3784,17 @@
     document.getElementById('gemini_key').value = s.gemini_key || '';
     document.getElementById('spotify_id').value = s.spotify_id || '';
     document.getElementById('evren_key').value = s.evren_key || '';
+    const emailAddrEl = document.getElementById('email_address');
+    if (emailAddrEl) emailAddrEl.value = s.email_address || '';
+    const emailPwEl = document.getElementById('email_app_password');
+    if (emailPwEl) emailPwEl.value = s.email_app_password || '';
+    const emailBadge = document.getElementById('email-badge');
+    if (emailBadge) {
+      emailBadge.textContent = s.email_connected ? 'BAĞLI' : 'OPSİYONEL';
+      emailBadge.className = 'badge' + (s.email_connected ? ' ok' : '');
+    }
+    const emailTestRes = document.getElementById('email-test-res');
+    if (emailTestRes) emailTestRes.textContent = '';
     const b = document.getElementById('sp-badge');
     b.textContent = s.spotify_connected ? 'BAĞLI' : 'OPSİYONEL';
     b.className = 'badge' + (s.spotify_connected ? ' ok' : '');
@@ -2388,11 +3862,16 @@
     populateSelectOptions('opt_output_dev', audio.outputs || [], s.output_device || '', 'Sistem Varsayılanı');
 
     const rModeEl = document.getElementById('opt_robot_mode');
-    if (rModeEl) rModeEl.value = s.robot_mode === 'serial' ? 'serial' : 'mock';
+    if (rModeEl) rModeEl.value = (s.robot_mode === 'serial' || s.robot_mode === 'wifi') ? s.robot_mode : 'mock';
+    const rWifiEl = document.getElementById('opt_robot_wifi_host');
+    if (rWifiEl) rWifiEl.value = s.robot_wifi_host || 'vince-robot.local';
     const rawPorts = Array.isArray(s.serial_ports) && s.serial_ports.length
       ? s.serial_ports
       : [{ device: s.robot_port || 'COM3', description: s.robot_port || 'COM3' }];
     populateSelectOptions('opt_robot_port', rawPorts, s.robot_port || 'COM3', null);
+    populateCamWifiPorts(Array.isArray(s.serial_ports) ? s.serial_ports : []);
+    const camWifiRes = document.getElementById('cam-wifi-res');
+    if (camWifiRes) { camWifiRes.className = 'test-res'; camWifiRes.textContent = ''; }
 
     const baudEl = document.getElementById('opt_robot_baud');
     if (baudEl) {

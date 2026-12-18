@@ -11,10 +11,15 @@ import httpx
 
 _WMO_TR = {
     0: "açık", 1: "çoğunlukla açık", 2: "parçalı bulutlu", 3: "kapalı",
-    45: "sisli", 48: "kırağılı sis", 51: "hafif çiseleme", 53: "çiseleme",
-    55: "yoğun çiseleme", 61: "hafif yağmurlu", 63: "yağmurlu", 65: "şiddetli yağmurlu",
-    71: "hafif karlı", 73: "karlı", 75: "yoğun karlı", 80: "sağanak yağışlı",
-    81: "kuvvetli sağanak", 95: "gök gürültülü fırtına",
+    45: "sisli", 48: "kırağılı sis",
+    51: "hafif çiseleme", 53: "çiseleme", 55: "yoğun çiseleme",
+    56: "hafif dondurucu çiseleme", 57: "dondurucu çiseleme",
+    61: "hafif yağmurlu", 63: "yağmurlu", 65: "şiddetli yağmurlu",
+    66: "hafif dondurucu yağmur", 67: "dondurucu yağmur",
+    71: "hafif karlı", 73: "karlı", 75: "yoğun karlı", 77: "kar taneli",
+    80: "sağanak yağışlı", 81: "kuvvetli sağanak", 82: "şiddetli sağanak",
+    85: "hafif kar sağanağı", 86: "yoğun kar sağanağı",
+    95: "gök gürültülü fırtına", 96: "dolulu fırtına", 99: "şiddetli dolulu fırtına",
 }
 
 _BROWSER_HEADERS = {
@@ -132,7 +137,7 @@ def get_weather(city: str) -> str:
                 "latitude": loc["latitude"],
                 "longitude": loc["longitude"],
                 "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
-                "daily": "temperature_2m_max,temperature_2m_min",
+                "daily": "weather_code,temperature_2m_max,temperature_2m_min",
                 "timezone": "auto",
                 "forecast_days": 2,
             },
@@ -141,9 +146,16 @@ def get_weather(city: str) -> str:
         cur = w["current"]
         daily = w.get("daily", {})
         cond = _WMO_TR.get(int(cur.get("weather_code", 0)), "değişken")
-        hi = daily.get("temperature_2m_max", [None])[0]
-        lo = daily.get("temperature_2m_min", [None])[0]
+        maxs = daily.get("temperature_2m_max") or []
+        mins = daily.get("temperature_2m_min") or []
+        codes = daily.get("weather_code") or []
+        hi = maxs[0] if len(maxs) > 0 else None
+        lo = mins[0] if len(mins) > 0 else None
         extra = f" Bugün en düşük {lo:.0f}, en yüksek {hi:.0f} derece." if hi is not None and lo is not None else ""
+        if len(maxs) > 1 and len(mins) > 1 and maxs[1] is not None and mins[1] is not None:
+            t_cond = _WMO_TR.get(int(codes[1]), "değişken") if len(codes) > 1 and codes[1] is not None else ""
+            cond_part = f" {t_cond}," if t_cond else ""
+            extra += f" Yarın{cond_part} en düşük {mins[1]:.0f}, en yüksek {maxs[1]:.0f} derece."
         res = (
             f"{loc['name']} şu an {cur['temperature_2m']:.1f} derece, hissedilen "
             f"{cur['apparent_temperature']:.1f} derece, hava {cond}, rüzgar {cur['wind_speed_10m']:.0f} km/s.{extra}"
@@ -157,8 +169,9 @@ def get_weather(city: str) -> str:
 _WEB_SEARCH_ATTEMPTS: tuple[tuple[str, str], ...] = (
     ("yahoo", "tr-tr"),
     ("startpage", "tr-tr"),
-    ("auto", "wt-wt"),
-    ("mojeek", "wt-wt"),
+    ("duckduckgo", "tr-tr"),
+    ("auto", "us-en"),
+    ("mojeek", "us-en"),
 )
 
 
@@ -215,7 +228,7 @@ def get_news(topic: str = "Türkiye") -> str:
     try:
         from ddgs import DDGS
 
-        for region in ("tr-tr", "wt-wt"):
+        for region in ("tr-tr", "us-en"):
             try:
                 results = DDGS(timeout=8).news(q, region=region, max_results=5)
             except TypeError:

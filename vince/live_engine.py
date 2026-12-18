@@ -17,7 +17,7 @@ from vince.audio.wakeword import WakeWordDetector, is_sleep_phrase
 from vince.config import cfg, get_logger, load_config, setup_logging
 from vince.core.state import AssistantState, state_machine
 from vince.persona import get_system_prompt
-from vince.tools import desktop_agent, pc, wellness
+from vince.tools import desktop_agent, embodiment, face_vision, pc, wellness
 from vince.tools.productivity import scheduler
 from vince.tools.registry import MAIN_LOOP_TOOLS, SEQUENTIAL_TOOLS, describe_critical_tool, execute_tool, gemini_tools
 
@@ -39,6 +39,11 @@ class _ModeSwitchRequested(Exception):
     def __init__(self, target_mode: str = "normal") -> None:
         self.target_mode = target_mode
         super().__init__(target_mode)
+
+
+class _ReconnectRequested(Exception):
+    """Sunucu GoAway sinyali verdiğinde oturumu bağlamı koruyarak sessizce yeniler."""
+    pass
 
 
 def make_client():
@@ -273,21 +278,24 @@ async def _camera_sender(session, types_mod) -> None:
     fps = max(0.2, float(cfg("camera", "fps", default=1.0)))
     width = int(cfg("camera", "width", default=640))
     interval = 1.0 / fps
-
-    caps = []
-    for idx in indices:
-        cap = cv2.VideoCapture(int(idx))
-        if cap.isOpened():
-            caps.append((idx, cap))
-        else:
-            logger.warning("Kamera açılamadı: index=%s", idx)
-    if not caps:
-        return
-
-    logger.info("📷 Canlı kamera akışı başladı: %s (%.1f FPS)", [i for i, _ in caps], fps)
     loop = asyncio.get_running_loop()
+    caps: list[tuple[int, Any]] = []
 
     def _grab() -> bytes | None:
+        # 1) Önce robotun kendi kafasındaki ESP32-CAM gözünden (veya açık yüz tanıma akışından) kare al
+        try:
+            esp_jpg = embodiment.grab_robot_eye_jpeg()
+            if esp_jpg:
+                return esp_jpg
+        except Exception:  # noqa: BLE001
+            pass
+
+        # 2) ESP32-CAM kapalıysa yerel bilgisayar kamerasına geri düş
+        if not caps:
+            for idx in indices:
+                cap = cv2.VideoCapture(int(idx))
+                if cap.isOpened():
+                    caps.append((int(idx), cap))
         frames = []
         target_h = None
         for _i, cap in caps:
@@ -307,6 +315,7 @@ async def _camera_sender(session, types_mod) -> None:
         ok, buf = cv2.imencode(".jpg", combined, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
         return buf.tobytes() if ok else None
 
+    logger.info("📷 Canlı kamera akışı başladı (ESP32-CAM öncelikli, %.1f FPS)", fps)
     try:
         while True:
             jpg = await loop.run_in_executor(None, _grab)
@@ -428,6 +437,9 @@ async def run_live(
         stt.load()
         detector = WakeWordDetector()
 
+    from vince.audio.capture import refresh_audio_devices
+
+    refresh_audio_devices()
     capture = AudioCapture()
     capture.start()
     speaker = Speaker(device=output_device)
@@ -528,9 +540,13 @@ async def run_live(
             session_resumption=types.SessionResumptionConfig(handle=resume_handle["h"]),
         )
 
-    async def active_session(initial_cmd: str = "", mode: str = "normal") -> None:
+    reconnect_backoff = 2.0
+
+    async def active_session(initial_cmd: str = "", mode: str = "normal", silent: bool = False) -> None:
+        nonlocal reconnect_backoff
         last_activity = time.monotonic()
         is_work = mode == "work"
+        seamless_reconnect = False
         raw_apps = cfg("gestures", "snap_apps", default=["spotify", "antigravity", "firefox"]) or []
         snap_apps = [str(a).strip() for a in raw_apps if str(a).strip()]
         snap_detector = _build_gesture_detector() if (is_work and gestures_enabled and snap_apps) else None
@@ -643,21 +659,41 @@ async def run_live(
                 )
 
         async def receiver(session) -> None:
-            nonlocal last_activity
+            nonlocal last_activity, seamless_reconnect
             user_line, bot_line = "", ""
+            go_away_pending = False
+            in_turn = False
             while True:
                 async for resp in session.receive():
                     sru = getattr(resp, "session_resumption_update", None)
                     if sru and getattr(sru, "resumable", False) and getattr(sru, "new_handle", None):
                         resume_handle["h"] = sru.new_handle
 
+                    go_away = getattr(resp, "go_away", None)
+                    if go_away is not None:
+                        time_left = getattr(go_away, "time_left", None)
+                        logger.info(
+                            "🔄 Gemini Live GoAway sinyali alındı (kalan=%s) — oturum kesintisiz yenileniyor…",
+                            time_left or "bilinmiyor",
+                        )
+                        go_away_pending = True
+                        if (
+                            not in_turn
+                            and not resp.tool_call
+                            and not speaker.is_speaking(tail_s=0.15)
+                        ):
+                            seamless_reconnect = True
+                            raise _ReconnectRequested("go_away")
+
                     sc = resp.server_content
                     if sc:
                         last_activity = time.monotonic()
                         if getattr(sc, "interrupted", False):
+                            in_turn = False
                             speaker.interrupt()
                             emit("state", "AWAKE")
                         if sc.model_turn:
+                            in_turn = True
                             for part in sc.model_turn.parts:
                                 if part.inline_data and part.inline_data.data:
                                     emit("state", "SPEAKING")
@@ -667,6 +703,7 @@ async def run_live(
                         if sc.output_transcription and sc.output_transcription.text:
                             bot_line += sc.output_transcription.text
                         if sc.turn_complete:
+                            in_turn = False
                             u, b = user_line.strip(), bot_line.strip()
                             if u:
                                 logger.info("Siz: %s", u)
@@ -680,6 +717,11 @@ async def run_live(
                                 while speaker.is_speaking(tail_s=0.3):
                                     await asyncio.sleep(0.1)
                                 raise _SleepRequested("phrase")
+                            if go_away_pending:
+                                while speaker.is_speaking(tail_s=0.25):
+                                    await asyncio.sleep(0.1)
+                                seamless_reconnect = True
+                                raise _ReconnectRequested("go_away")
 
                     if resp.tool_call:
                         last_activity = time.monotonic()
@@ -715,14 +757,28 @@ async def run_live(
                             while speaker.is_speaking(tail_s=0.3):
                                 await asyncio.sleep(0.1)
                             raise _ModeSwitchRequested(mode_switch_to)
+                        if go_away_pending:
+                            seamless_reconnect = True
+                            raise _ReconnectRequested("go_away")
 
         async with client.aio.live.connect(model=model, config=build_config(mode=mode)) as session:
+            reconnect_backoff = 2.0
             session_ref["s"] = session
             state_machine.set(AssistantState.AWAKE)
             emit("state", "AWAKE")
             emit("mode", mode)
-            speaker.play_cue("work" if is_work else "wake")
-            if is_work:
+            if not silent:
+                speaker.play_cue("work" if is_work else "wake")
+                try:
+                    # Açılır açılmaz doğrudan 90° dik göz temasına kalk!
+                    embodiment.set_head_angle(90)
+                    if not is_work:
+                        embodiment.perform_emote("greet", blocking=False)
+                except Exception:  # noqa: BLE001
+                    pass
+            if silent:
+                logger.info("✅ Oturum kesintisiz yenilendi (mod=%s, handle=%s).", mode, bool(resume_handle["h"]))
+            elif is_work:
                 active_voice = str(cfg("gestures", "work_voice") or voice).strip() or voice
                 emit("snap", f"0/{len(snap_apps)}:{snap_apps[0]}" if snap_apps else "0/0:")
                 emit("info", f"🎩 Çalışma Modu aktif ({model} • {active_voice})")
@@ -749,26 +805,90 @@ async def run_live(
 
                 loop.call_soon_threadsafe(_sched)
 
+            def _face_ctx_sink(ctx_text: str, turn_complete: bool = False) -> None:
+                if loop.is_closed() or is_work or not ctx_text:
+                    return
+
+                async def _push_ctx() -> None:
+                    if session_ref["s"] is not session or state_machine.state == AssistantState.SLEEPING:
+                        return
+                    if turn_complete and speaker.is_speaking(tail_s=0.35):
+                        return
+                    try:
+                        await session.send_client_content(
+                            turns=types.Content(
+                                role="user",
+                                parts=[types.Part.from_text(text=ctx_text)],
+                            ),
+                            turn_complete=bool(turn_complete),
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
+
+                def _sched_ctx() -> None:
+                    if session_ref["s"] is session:
+                        asyncio.create_task(_push_ctx())
+
+                loop.call_soon_threadsafe(_sched_ctx)
+
             desktop_agent.set_live_image_sink(_live_img_sink)
+            face_vision.set_context_sink(_face_ctx_sink)
             try:
+                prompt: str | None = None
                 if initial_cmd:
                     prompt = initial_cmd
-                elif is_work:
-                    prompt = (
-                        "[sistem: Kullanıcı Çalışma Modunu başlattı. 'Hoş geldiniz efendim, çalışma modu aktif.' "
-                        "şeklinde çok kısa, dingin ve profesyonel bir karşılama yap. Başlatma tetikleyicilerinden "
-                        "veya arka plan mekaniklerinden bahsetme.]"
+                elif not silent:
+                    if is_work:
+                        prompt = (
+                            "[sistem: Kullanıcı Çalışma Modunu başlattı. 'Hoş geldiniz efendim, çalışma modu aktif.' "
+                            "şeklinde çok kısa, dingin ve profesyonel bir karşılama yap. Başlatma tetikleyicilerinden "
+                            "veya arka plan mekaniklerinden bahsetme.]"
+                        )
+                    else:
+                        prompt = "[sistem: Kullanıcı seni uyandırdı. Kısa ve doğal bir şekilde hazır olduğunu söyle.]"
+                if prompt:
+                    await session.send_client_content(
+                        turns=types.Content(role="user", parts=[types.Part.from_text(text=prompt)]),
+                        turn_complete=True,
                     )
-                else:
-                    prompt = "[sistem: Kullanıcı seni uyandırdı. Kısa ve doğal bir şekilde hazır olduğunu söyle.]"
-                await session.send_client_content(
-                    turns=types.Content(role="user", parts=[types.Part.from_text(text=prompt)]),
-                    turn_complete=True,
-                )
+                async def autonomous_loop() -> None:
+                    """Vince uyanık ama boştayken canlı inisiyatif alır: yüzlere hizalanır, 90° göz teması korur, meraklı bakış atar."""
+                    if is_work:
+                        return
+                    await asyncio.sleep(8.0)
+                    while True:
+                        await asyncio.sleep(10.0)
+                        if session_ref["s"] is not session or state_machine.state == AssistantState.SLEEPING:
+                            continue
+                        if speaker.is_speaking(tail_s=0.6):
+                            continue
+                        idle_s = time.monotonic() - last_activity
+                        if idle_s < 8.0:
+                            continue
+                        try:
+                            hint = await loop.run_in_executor(None, embodiment.autonomous_tick, idle_s)
+                            if (
+                                hint
+                                and session_ref["s"] is session
+                                and not speaker.is_speaking(tail_s=0.4)
+                            ):
+                                await session.send_client_content(
+                                    turns=types.Content(
+                                        role="user",
+                                        parts=[types.Part.from_text(text=hint)],
+                                    ),
+                                    turn_complete=True,
+                                )
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception as e:  # noqa: BLE001
+                            logger.debug("Otonom inisiyatif adımı atlandı: %s", e)
+
                 tasks = [
                     asyncio.create_task(sender(session)),
                     asyncio.create_task(receiver(session)),
                     asyncio.create_task(watchdog()),
+                    asyncio.create_task(autonomous_loop()),
                 ]
                 if text_queue is not None:
                     tasks.append(asyncio.create_task(text_sender(session)))
@@ -782,17 +902,26 @@ async def run_live(
                     t.result()
             finally:
                 desktop_agent.set_live_image_sink(None)
+                face_vision.set_context_sink(None)
                 session_ref["s"] = None
-                emit("mode", "normal")
+                if not seamless_reconnect:
+                    emit("mode", "normal")
 
     init_mode = "work" if str(initial_mode or "").strip().lower() == "work" else "normal"
     last_mode = "normal"
     pending_mode_switch: str | None = init_mode if init_mode == "work" else None
+    pending_reconnect_mode: str | None = None
     try:
         while True:
             if stop_event and stop_event.is_set():
                 break
-            if pending_mode_switch is not None:
+            silent_connect = False
+            if pending_reconnect_mode is not None:
+                wake_mode = pending_reconnect_mode
+                pending_reconnect_mode = None
+                cmd = ""
+                silent_connect = True
+            elif pending_mode_switch is not None:
                 wake_mode = pending_mode_switch
                 pending_mode_switch = None
                 resume_handle["h"] = None
@@ -826,7 +955,10 @@ async def run_live(
                 resume_handle["h"] = None
                 last_mode = wake_mode
             try:
-                await active_session(initial_cmd=cmd, mode=wake_mode)
+                await active_session(initial_cmd=cmd, mode=wake_mode, silent=silent_connect)
+            except _ReconnectRequested:
+                pending_reconnect_mode = wake_mode
+                continue
             except _ModeSwitchRequested as ms:
                 speaker.interrupt()
                 pending_mode_switch = ms.target_mode
@@ -835,9 +967,17 @@ async def run_live(
             except _SleepRequested:
                 speaker.interrupt()
                 speaker.play_cue("sleep")
+                try:
+                    embodiment.perform_emote("rest", blocking=False)
+                except Exception:  # noqa: BLE001
+                    pass
                 continue
             except _StopRequested:
                 speaker.interrupt()
+                try:
+                    embodiment.perform_emote("rest", blocking=False)
+                except Exception:  # noqa: BLE001
+                    pass
                 break
             except asyncio.CancelledError:
                 raise
@@ -853,10 +993,19 @@ async def run_live(
                     emit("error", msg)
                     if not sleep_enabled:
                         await asyncio.sleep(15)
+                elif "certificate_verify_failed" in low or "ssl" in low:
+                    wait_s = reconnect_backoff
+                    reconnect_backoff = min(15.0, reconnect_backoff * 2.0)
+                    msg = "Ağ/SSL sertifika hatası (okul/Wi-Fi giriş ekranı olabilir). Tekrar deneniyor…"
+                    logger.warning("SSL/Ağ hatası: %s — %.0f sn sonra tekrar denenecek…", e, wait_s)
+                    emit("error", msg)
+                    await asyncio.sleep(wait_s)
                 else:
-                    logger.warning("Oturum koptu: %s — 2 sn sonra tekrar bağlanıyor…", e)
+                    wait_s = reconnect_backoff
+                    reconnect_backoff = min(15.0, reconnect_backoff * 2.0)
+                    logger.warning("Oturum koptu: %s — %.0f sn sonra tekrar bağlanıyor…", e, wait_s)
                     emit("error", f"Bağlantı koptu: {err[:100]}")
-                    await asyncio.sleep(2)
+                    await asyncio.sleep(wait_s)
     except _StopRequested:
         pass
     finally:

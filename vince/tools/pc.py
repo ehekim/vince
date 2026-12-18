@@ -52,8 +52,15 @@ _APP_SHORTCUTS: dict[str, str] = {
     "taskmgr": "taskmgr",
     "paint": "mspaint",
     "terminal": "wt",
+    "powerpoint": "powerpnt",
+    "sunum": "powerpnt",
+    "word": "winword",
+    "excel": "excel",
+    "kamera": "microsoft.windows.camera:",
     "youtube": "https://www.youtube.com",
     "whatsapp": "https://web.whatsapp.com",
+    "gmail": "https://mail.google.com",
+    "e-posta": "https://mail.google.com",
     "google": "https://www.google.com",
     "takvim": "https://calendar.google.com",
 }
@@ -354,7 +361,7 @@ def spotify_control(action: str, query: str = "", volume: int | None = None) -> 
                     hits = (
                         DDGS(timeout=6).text(
                             f"{q} site:open.spotify.com/track",
-                            region="wt-wt",
+                            region="tr-tr",
                             max_results=5,
                             backend=backend,
                         )
@@ -364,7 +371,7 @@ def spotify_control(action: str, query: str = "", volume: int | None = None) -> 
                     hits = (
                         DDGS().text(
                             f"{q} site:open.spotify.com/track",
-                            region="wt-wt",
+                            region="tr-tr",
                             max_results=5,
                             backend=backend,
                         )
@@ -584,8 +591,8 @@ def get_system_info() -> str:
         try:
             class _PWR(ctypes.Structure):
                 _fields_ = [
-                    ("ACLineStatus", ctypes.c_byte), ("BatteryFlag", ctypes.c_byte),
-                    ("BatteryLifePercent", ctypes.c_byte), ("SystemStatusFlag", ctypes.c_byte),
+                    ("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                    ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
                     ("BatteryLifeTime", ctypes.c_ulong), ("BatteryFullLifeTime", ctypes.c_ulong),
                 ]
             pwr = _PWR()

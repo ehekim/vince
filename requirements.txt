@@ -10,3 +10,4 @@ spotipy>=2.24.0
 pyserial>=3.5
 pillow>=10.0.0
 pypdf>=5.0.0
+opencv-python-headless>=4.10.0

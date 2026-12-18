@@ -1481,9 +1481,1039 @@ def test_no_legacy_names_in_tree():
         root / "generate_icon.py",
         root / "pyproject.toml",
         root / "README.md",
-        root / "VINCE_AI_HANDOFF.md",
+        root / "docs" / "KULLANIM_KILAVUZU.md",
+        root / "docs" / "DEVIR_TESLIM_VE_MIMARI.md",
+        root / "firmware" / "README.md",
     ]
     for path in check_files:
         txt = path.read_text(encoding="utf-8").lower()
         assert legacy_b not in txt and legacy_b_dots not in txt, f"Çalışma modu eski adı geçiyor: {path}"
         assert legacy_a not in txt or path.name == "config.py", f"Eski paket adı geçiyor: {path}"
+
+
+def test_email_reader_readonly_imap_search_and_attachments(tmp_path, monkeypatch):
+    from email.message import EmailMessage
+    import imaplib
+
+    from vince.tools import documents, email_reader, registry
+
+    # İki gerçekçi RFC822 test e-postası oluştur (1: HTML + PDF ekli, 2: okunmamış düz metin)
+    msg1 = EmailMessage()
+    msg1["From"] = "Mehmet Kaya <mehmet@example.com>"
+    msg1["To"] = "efe@gmail.com"
+    msg1["Subject"] = "Proje Değerlendirme Raporu"
+    msg1["Date"] = "Sat, 28 Nov 2026 10:15:00 +0300"
+    msg1.add_alternative(
+        "<html><head><style>body{color:red}</style><script>alert(1)</script></head>"
+        "<body><p>Merhaba Efe,</p><p>Rapor ekte yer alıyor.</p>"
+        "<p>https://example.com/very/long/tracking/link/that/should/be/shortened/1234567890</p></body></html>",
+        subtype="html",
+    )
+    msg1.add_attachment(
+        _build_minimal_pdf("Gmail Ek PDF Icerigi"),
+        maintype="application",
+        subtype="pdf",
+        filename="proje_ozeti.pdf",
+    )
+
+    msg2 = EmailMessage()
+    msg2["From"] = "Ayşe Yılmaz <ayse@example.com>"
+    msg2["To"] = "efe@gmail.com"
+    msg2["Subject"] = "Yarınki Toplantı"
+    msg2["Date"] = "Sun, 29 Nov 2026 14:30:00 +0300"
+    msg2.set_content("Selam Efe, yarın saat 11:00'de görüşelim.")
+
+    raw_store = {"101": msg1.as_bytes(), "102": msg2.as_bytes()}
+    unseen_uids = ["102"]
+    observed: dict[str, object] = {"readonly": [], "login": None, "fetch_queries": []}
+
+    class FakeIMAP4SSL:
+        def __init__(self, host, port, ssl_context=None, timeout=None):
+            observed["host"] = host
+            observed["port"] = port
+
+        def login(self, user, password):
+            observed["login"] = (user, password)
+            return ("OK", [b"Logged in"])
+
+        def select(self, mailbox="INBOX", readonly=False):
+            observed["readonly"].append((mailbox, readonly))
+            return ("OK", [b"2"])
+
+        def uid(self, cmd, *args):
+            cmd_u = cmd.upper()
+            if cmd_u == "SEARCH":
+                crit = " ".join(str(a) for a in args if a is not None).upper()
+                if "UNSEEN" in crit:
+                    return ("OK", [" ".join(unseen_uids).encode("ascii")])
+                return ("OK", [b"101 102"])
+            if cmd_u == "FETCH":
+                uid_str = str(args[0])
+                q = str(args[1])
+                observed["fetch_queries"].append(q)
+                raw = raw_store.get(uid_str)
+                if raw is None:
+                    return ("NO", [])
+                return ("OK", [(b"1 (RFC822 {10})", raw)])
+            return ("NO", [])
+
+        def close(self):
+            return ("OK", [])
+
+        def logout(self):
+            return ("BYE", [])
+
+    monkeypatch.setattr(imaplib, "IMAP4_SSL", FakeIMAP4SSL)
+    monkeypatch.setattr(email_reader, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(documents, "_LAST_DOC_PATH", None)
+    documents._DOC_CACHE.clear()
+
+    # 1. Eksik kimlik bilgisi Türkçe yönlendirme döndürmeli
+    monkeypatch.delenv("EMAIL_ADDRESS", raising=False)
+    monkeypatch.delenv("EMAIL_APP_PASSWORD", raising=False)
+    missing = email_reader.read_email(action="unread")
+    assert "uygulama şifresini" in missing.lower()
+
+    # 2. Boşluklu Google App Password temizlenmeli ve salt-okunur açılmalı
+    monkeypatch.setenv("EMAIL_ADDRESS", "efe@gmail.com")
+    monkeypatch.setenv("EMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
+    tc = email_reader.test_connection()
+    assert tc["ok"] is True
+    assert tc["unread"] == 1 and tc["total"] == 2
+    assert observed["host"] == "imap.gmail.com"
+    assert observed["port"] == 993
+    assert observed["login"] == ("efe@gmail.com", "abcdefghijklmnop")
+
+    # 3. Okunmamışlar listesi
+    res_unread = registry.execute_tool("read_email", {"action": "unread", "limit": 5})
+    assert "1 okunmamış" in res_unread
+    assert "Ayşe Yılmaz" in res_unread
+    assert "Yarınki Toplantı" in res_unread
+
+    # 4. Son mailler + #2 numarasıyla HTML/PDF ekli maili okuma
+    res_list = email_reader.read_email(action="list", limit=5)
+    assert "Mehmet Kaya" in res_list and "Ayşe Yılmaz" in res_list
+
+    res_read = email_reader.read_email(action="read", email_id="2")
+    assert "Proje Değerlendirme Raporu" in res_read
+    assert "Rapor ekte yer alıyor." in res_read
+    assert "alert(1)" not in res_read
+    assert "color:red" not in res_read
+    assert "[bağlantı]" in res_read
+    assert "proje_ozeti.pdf" in res_read
+
+    # 5. Son okunan mailin PDF ekini email_id vermeden doğrudan özetleme (_LAST_READ_UID)
+    res_att_last = email_reader.read_email(action="attachment")
+    assert "proje_ozeti.pdf" in res_att_last
+    assert "Gmail Ek PDF Icerigi" in res_att_last
+
+    # 6. Türkçe Unicode arama ve aramadan dönen #1 mailin ekini açma
+    res_search = email_reader.read_email(action="search", query="değerlendirme")
+    assert "Proje Değerlendirme Raporu" in res_search
+
+    res_att = email_reader.read_email(action="attachment", email_id="1")
+    assert "proje_ozeti.pdf" in res_att
+    assert "Gmail Ek PDF Icerigi" in res_att
+
+    # Tüm oturumlar kesinlikle readonly=True ve BODY.PEEK ile çalışmış olmalı
+    assert observed["readonly"] and all(ro is True for _box, ro in observed["readonly"])
+    assert observed["fetch_queries"] and all("BODY.PEEK" in q for q in observed["fetch_queries"])
+
+
+def test_email_registry_ui_and_build_integration():
+    from pathlib import Path
+
+    from vince.config import DEFAULT_CONFIG
+    from vince.tools import registry
+
+    assert DEFAULT_CONFIG["email"]["imap_host"] == "imap.gmail.com"
+    assert DEFAULT_CONFIG["email"]["imap_port"] == 993
+    assert DEFAULT_CONFIG["email"]["mailbox"] == "INBOX"
+
+    tool_names = {t["function"]["name"] for t in registry.TOOLS_DEFINITIONS}
+    assert "read_email" in tool_names
+    assert "read_email" not in registry.MAIN_LOOP_TOOLS
+    assert registry.describe_critical_tool("read_email", {"action": "unread"}) is None
+
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    for token in (
+        'id="email_address"',
+        'id="email_app_password"',
+        'id="btn-email-test"',
+        'id="email-badge"',
+        'id="email-test-res"',
+    ):
+        assert token in html, f"Eksik e-posta UI öğesi: {token}"
+
+    ps1 = (root / "build_exe.ps1").read_text(encoding="utf-8")
+    assert '--hidden-import "vince.tools.email_reader"' in ps1
+
+
+def test_esp_cam_ui_drawer_and_bridge_helpers():
+    from pathlib import Path
+
+    from vince.config import DEFAULT_CONFIG
+    from vince.ui.app import VinceBridge
+
+    assert DEFAULT_CONFIG["camera"]["stream_url"] == "http://vince-cam.local:81/stream"
+
+    s_url, c_url, st_url = VinceBridge._derive_cam_endpoints("192.168.112.108:81/stream")
+    assert s_url == "http://192.168.112.108:81/stream"
+    assert c_url == "http://192.168.112.108/capture"
+    assert st_url == "http://192.168.112.108/status"
+
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    for token in (
+        'id="btn-hdr-cam"',
+        'id="pane-kamera"',
+        'id="cam-stage"',
+        'id="cam-stream-img"',
+        'id="btn-cam-toggle"',
+        'id="btn-aruco-toggle"',
+        'id="opt-aruco-motors"',
+        'id="btn-cam-snap"',
+        'id="btn-cam-status"',
+        'id="cam-url-input"',
+        'id="cam-telemetry"',
+    ):
+        assert token in html, f"Eksik kamera UI öğesi: {token}"
+
+
+def test_aruco_vision_end_to_end_and_registry():
+    from pathlib import Path
+    import cv2
+    import numpy as np
+
+    from vince.tools import registry, vision
+
+    aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+
+    def make_canvas(placements: list[tuple[int, int, int, int]]) -> np.ndarray:
+        img = np.full((480, 640, 3), 240, dtype=np.uint8)
+        for mid, cx, cy, sz in placements:
+            m = cv2.aruco.generateImageMarker(aruco_dict, mid, sz)
+            m_bgr = cv2.cvtColor(m, cv2.COLOR_GRAY2BGR)
+            x0, y0 = cx - sz // 2, cy - sz // 2
+            img[y0 : y0 + sz, x0 : x0 + sz] = m_bgr
+        return img
+
+    nav = vision.ArucoNavigator()
+
+    # 1. Hedef solda -> SOLA_HIZALA + M,-pwm,+pwm,dur
+    dec1, out1, ids1 = vision.process_bgr_frame(make_canvas([(1, 180, 240, 80)]), nav, draw=True, fps=7.1, now=1.0)
+    assert ids1 == [1]
+    assert dec1.state == "SOLA_HIZALA"
+    assert dec1.left_pwm < 0 < dec1.right_pwm
+    assert dec1.to_vince_command().startswith("M,")
+    assert out1.shape == (480, 640, 3)
+
+    # 2. Hedef 1 kare kaybolursa grace süresinde BEKLE + S
+    dec2, _, ids2 = vision.process_bgr_frame(make_canvas([]), nav, draw=False, now=1.15)
+    assert ids2 == []
+    assert dec2.state == "BEKLE"
+    assert dec2.to_vince_command() == "S"
+
+    # 3. Hedef ortalı ve yakın -> HEDEF_TAMAM + S
+    nav.reset()
+    dec3, _, ids3 = vision.process_bgr_frame(make_canvas([(1, 320, 240, 160)]), nav, draw=False, now=2.0)
+    assert ids3 == [1]
+    assert dec3.state == "HEDEF_TAMAM"
+    assert dec3.to_vince_command() == "S"
+
+    # 4. Hedef + iki masa sınırı birlikte -> EN YAKIN sınır (ID 4, 110px) kazanır -> GERI_CEKIL
+    nav.reset()
+    dec4, _, ids4 = vision.process_bgr_frame(
+        make_canvas([(1, 320, 240, 80), (2, 120, 240, 70), (4, 510, 240, 110)]),
+        nav,
+        draw=True,
+        now=3.0,
+    )
+    assert set(ids4) == {1, 2, 4}
+    assert dec4.state == "GERI_CEKIL"
+    assert dec4.active_id == 4
+    assert dec4.left_pwm < 0 and dec4.right_pwm < 0
+
+    # 5. Registry + build_exe.ps1 kontrolleri
+    tool_names = {t["function"]["name"] for t in registry.TOOLS_DEFINITIONS}
+    assert "robot_vision" in tool_names
+    assert "robot_vision" in registry.MAIN_LOOP_TOOLS
+    assert "kapalı" in registry.execute_tool("robot_vision", {"action": "status"}).lower()
+
+    root = Path(__file__).resolve().parent.parent
+    ps1 = (root / "build_exe.ps1").read_text(encoding="utf-8")
+    assert '--hidden-import "vince.tools.vision"' in ps1
+    assert '--hidden-import "cv2"' in ps1
+
+
+def test_speaker_wasapi_preference_and_resampling(monkeypatch):
+    import os
+    import numpy as np
+    import sounddevice as sd
+
+    from vince.audio import capture, speaker
+
+    # 1. Saf NumPy 24 kHz -> 48 kHz yeniden örnekleme doğrulaması
+    t = np.arange(480, dtype=np.float32) / 24000.0
+    pcm_24k = (np.sin(2.0 * np.pi * 440.0 * t) * 16000.0).astype(np.int16).tobytes()
+    pcm_48k, last_s = speaker._resample_pcm16(pcm_24k, 24000, 48000, None)
+    assert len(pcm_48k) == len(pcm_24k) * 2
+    assert last_s is not None
+
+    # 2. Windows'ta çıkış cihazı çözümlemesi MME yerine WASAPI'yi seçmeli
+    fake_apis = [
+        {"name": "MME"},
+        {"name": "Windows DirectSound"},
+        {"name": "Windows WASAPI"},
+    ]
+    fake_devs = [
+        {"name": "Hoparlör (Realtek(R) Audio)", "hostapi": 0, "max_input_channels": 0, "max_output_channels": 2, "default_samplerate": 44100.0},
+        {"name": "Kulaklık (EarPods)", "hostapi": 0, "max_input_channels": 0, "max_output_channels": 2, "default_samplerate": 44100.0},
+        {"name": "Hoparlör (Realtek(R) Audio)", "hostapi": 2, "max_input_channels": 0, "max_output_channels": 2, "default_samplerate": 48000.0},
+        {"name": "Kulaklık (EarPods)", "hostapi": 2, "max_input_channels": 0, "max_output_channels": 2, "default_samplerate": 48000.0},
+    ]
+    monkeypatch.setattr(sd, "query_hostapis", lambda: fake_apis)
+    monkeypatch.setattr(sd, "query_devices", lambda idx=None, kind=None: fake_devs[idx] if isinstance(idx, int) else fake_devs)
+
+    if os.name == "nt":
+        assert capture.resolve_audio_device("Hoparlör (Realtek(R) Audio)", "output") == 2
+
+    # 3. 24 kHz reddedildiğinde Speaker otomatik olarak WASAPI 48 kHz ile açılmalı
+    opened: list[tuple[int | None, int, int]] = []
+
+    class FakeStream:
+        def __init__(self, samplerate, channels, dtype, device, blocksize, callback):
+            if samplerate == 24000:
+                raise RuntimeError("Invalid sample rate [-9997]")
+            opened.append((device, samplerate, channels))
+            self.callback = callback
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(sd, "RawOutputStream", FakeStream)
+    sp = speaker.Speaker(device="Hoparlör (Realtek(R) Audio)", sample_rate=24000)
+    try:
+        assert sp._stream_rate == 48000
+        assert opened == [(2 if os.name == "nt" else 0, 48000, 1)]
+        sp.play(pcm_24k)
+        assert sp.is_speaking() is True
+    finally:
+        sp.close()
+
+
+def test_get_weather_includes_today_and_tomorrow(monkeypatch):
+    from vince.tools import internet
+
+    class FakeResp:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    class FakeClient:
+        def get(self, url, params=None, timeout=8.0):
+            if "geocoding-api" in url:
+                return FakeResp({"results": [{"name": "İzmit", "latitude": 40.76, "longitude": 29.92}]})
+            assert "weather_code" in params["daily"]
+            assert params["forecast_days"] == 2
+            return FakeResp({
+                "current": {
+                    "temperature_2m": 12.4,
+                    "apparent_temperature": 11.1,
+                    "weather_code": 2,
+                    "wind_speed_10m": 9.0,
+                },
+                "daily": {
+                    "weather_code": [2, 61],
+                    "temperature_2m_max": [15.0, 13.0],
+                    "temperature_2m_min": [7.0, 6.0],
+                },
+            })
+
+    internet.clear_cache()
+    monkeypatch.setattr(internet, "_get_http_client", lambda: FakeClient())
+    try:
+        out = internet.get_weather("İzmit")
+        assert "İzmit şu an 12.4 derece" in out
+        assert "Bugün en düşük 7, en yüksek 15 derece." in out
+        assert "Yarın hafif yağmurlu, en düşük 6, en yüksek 13 derece." in out
+    finally:
+        internet.clear_cache()
+
+
+@pytest.mark.asyncio
+async def test_live_engine_go_away_seamless_reconnect(monkeypatch):
+    from types import SimpleNamespace
+    import numpy as np
+
+    from vince import live_engine
+
+    connect_calls: list[dict] = []
+    sent_prompts: list[str] = []
+    played_cues: list[str] = []
+    events: list[tuple[str, str]] = []
+    stop_ev = asyncio.Event()
+
+    class FakeCapture:
+        def __init__(self):
+            self.muted = False
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        async def stream_chunks(self):
+            while True:
+                await asyncio.sleep(0.05)
+                yield np.zeros(512, dtype=np.int16)
+
+    class FakeSpeaker:
+        def __init__(self, device=None):
+            pass
+
+        def is_speaking(self, tail_s=0.0):
+            return False
+
+        def play(self, data):
+            pass
+
+        def play_cue(self, name):
+            played_cues.append(name)
+
+        def interrupt(self):
+            pass
+
+        def close(self):
+            pass
+
+    class FakeSession:
+        def __init__(self, idx: int):
+            self.idx = idx
+
+        async def send_client_content(self, turns=None, turn_complete=True):
+            if turns and getattr(turns, "parts", None):
+                sent_prompts.append(str(turns.parts[0].text))
+
+        async def send_realtime_input(self, **kwargs):
+            pass
+
+        async def send_tool_response(self, function_responses=None):
+            pass
+
+        async def receive(self):
+            if self.idx == 0:
+                yield SimpleNamespace(
+                    session_resumption_update=SimpleNamespace(resumable=True, new_handle="hdl-123"),
+                    go_away=None,
+                    server_content=None,
+                    tool_call=None,
+                )
+                yield SimpleNamespace(
+                    session_resumption_update=None,
+                    go_away=SimpleNamespace(time_left="30s"),
+                    server_content=None,
+                    tool_call=None,
+                )
+            else:
+                stop_ev.set()
+                await asyncio.sleep(0.5)
+
+    class FakeConnectCtx:
+        def __init__(self, idx: int):
+            self._s = FakeSession(idx)
+
+        async def __aenter__(self):
+            return self._s
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeLive:
+        def connect(self, model=None, config=None):
+            idx = len(connect_calls)
+            sr = getattr(config, "session_resumption", None)
+            connect_calls.append({"model": model, "handle": getattr(sr, "handle", None)})
+            return FakeConnectCtx(idx)
+
+    fake_client = SimpleNamespace(aio=SimpleNamespace(live=FakeLive()))
+
+    def fake_cfg(*keys, default=None):
+        if keys == ("sleep_mode", "enabled"):
+            return False
+        if keys == ("camera", "enabled"):
+            return False
+        if keys == ("gestures", "enabled"):
+            return False
+        return default
+
+    monkeypatch.setattr(live_engine, "cfg", fake_cfg)
+    monkeypatch.setattr(live_engine, "load_config", lambda reload=False: {})
+    monkeypatch.setattr(live_engine, "make_client", lambda: fake_client)
+    monkeypatch.setattr(live_engine, "pick_model", lambda: "gemini-3.1-flash-live-preview")
+    monkeypatch.setattr(live_engine, "AudioCapture", FakeCapture)
+    monkeypatch.setattr(live_engine, "Speaker", FakeSpeaker)
+    monkeypatch.setattr("vince.audio.capture.refresh_audio_devices", lambda: None)
+
+    await live_engine.run_live(
+        force_no_sleep=True,
+        on_event=lambda k, v: events.append((k, v)),
+        stop_event=stop_ev,
+    )
+
+    assert len(connect_calls) == 2
+    assert connect_calls[0]["handle"] is None
+    assert connect_calls[1]["handle"] == "hdl-123"
+    assert played_cues == ["wake"]
+    assert len(sent_prompts) == 1
+    assert not any(k == "error" for k, _ in events)
+
+
+def test_see_screen_thinking_config_and_fallback(monkeypatch):
+    from types import SimpleNamespace
+    from PIL import Image, ImageGrab
+    from vince.tools import desktop_agent
+
+    calls: list[tuple[str, object]] = []
+
+    class FakeModels:
+        def generate_content(self, model, contents, config=None):
+            calls.append((model, config))
+            if model == "gemini-3-flash-preview" and config is not None and getattr(config, "thinking_config", None) is not None:
+                raise RuntimeError("400 INVALID_ARGUMENT: thinking_config unsupported")
+            return SimpleNamespace(text="Masaüstünde sunum slaytı açık.")
+
+    fake_client = SimpleNamespace(models=FakeModels())
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ImageGrab, "grab", lambda all_screens=False: Image.new("RGB", (640, 360), "black"))
+    monkeypatch.setattr(desktop_agent, "_get_vision_client", lambda key: fake_client)
+    monkeypatch.setattr(desktop_agent, "_preferred_vision_model", None)
+    desktop_agent._no_thinking_vision_models.clear()
+    desktop_agent._vision_model_cooldown_until.clear()
+
+    out = desktop_agent.see_screen("Ekranda ne var?")
+    assert "sunum slaytı" in out
+    assert len(calls) == 2
+    assert calls[0][0] == "gemini-3-flash-preview"
+    assert getattr(calls[0][1], "thinking_config", None) is not None
+    assert getattr(calls[1][1], "thinking_config", None) is None
+    assert "gemini-3-flash-preview" in desktop_agent._no_thinking_vision_models
+
+
+def test_routines_fault_isolation(monkeypatch):
+    from vince.tools import desktop_agent, internet, pc, routines
+    from vince.tools.productivity import scheduler, store
+
+    monkeypatch.setattr(pc, "spotify_control", lambda act: (_ for _ in ()).throw(RuntimeError("spotify offline")))
+    monkeypatch.setattr(desktop_agent, "screen_brightness", lambda lvl: (_ for _ in ()).throw(RuntimeError("wmi error")))
+    monkeypatch.setattr(pc, "get_system_info", lambda: "RAM %40")
+    monkeypatch.setattr(store, "list_todos", lambda only_pending=True: [])
+
+    sunum = routines.run_routine("sunum")
+    assert "Sunum modu hazır" in sunum
+    assert "RAM %40" in sunum
+    assert "alınamadı" in sunum
+
+    monkeypatch.setattr(internet, "get_weather", lambda city: (_ for _ in ()).throw(RuntimeError("timeout")))
+    monkeypatch.setattr(internet, "get_finance", lambda asset: "1 USD = 35.00 TL")
+    monkeypatch.setattr(scheduler, "list_reminders", lambda: "Bekleyen hatırlatıcı yok.")
+
+    gunaydin = routines.run_routine("gunaydin")
+    assert "Günaydın brifingi" in gunaydin
+    assert "1 USD = 35.00 TL" in gunaydin
+
+
+def test_ui_push_guards_disposed_window():
+    from types import SimpleNamespace
+    from vince.ui.app import VinceBridge
+
+    bridge = VinceBridge()
+    eval_calls: list[str] = []
+
+    class FakeWin:
+        def __init__(self, disposed: bool):
+            self.native = SimpleNamespace(IsDisposed=disposed, Disposing=False)
+
+        def evaluate_js(self, js: str):
+            eval_calls.append(js)
+
+    bridge._window = FakeWin(disposed=True)
+    bridge._mini_window = FakeWin(disposed=True)
+    bridge._mini_visible = True
+    bridge._push("state", "AWAKE")
+    assert eval_calls == []
+
+    bridge._window = FakeWin(disposed=False)
+    bridge._push("state", "AWAKE")
+    assert len(eval_calls) == 1
+
+
+def test_audio_capture_alternate_hostapi_fallback(monkeypatch):
+    import sounddevice as sd
+    from vince.audio import capture
+
+    fake_apis = [{"name": "MME"}, {"name": "Windows DirectSound"}]
+    fake_devs = [
+        {"name": "Mikrofon Dizisi", "hostapi": 0, "max_input_channels": 2, "max_output_channels": 0},
+        {"name": "Mikrofon Dizisi", "hostapi": 1, "max_input_channels": 2, "max_output_channels": 0},
+    ]
+    attempts: list[int | None] = []
+
+    class FakeInputStream:
+        def __init__(self, samplerate, blocksize, device, channels, dtype, callback):
+            attempts.append(device)
+            if device == 0:
+                raise RuntimeError("MME error 2")
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(sd, "query_hostapis", lambda: fake_apis)
+    monkeypatch.setattr(sd, "query_devices", lambda idx=None, kind=None: fake_devs[idx] if isinstance(idx, int) else fake_devs)
+    monkeypatch.setattr(sd, "InputStream", FakeInputStream)
+    monkeypatch.setattr(capture, "_get_default_hostapi", lambda: 0)
+
+    cap = capture.AudioCapture()
+    cap.device = "Mikrofon Dizisi"
+    try:
+        cap.start()
+        assert attempts == [0, 1]
+        assert cap._running is True
+    finally:
+        cap.stop()
+
+
+def test_developer_options_section_in_settings_ui():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parent.parent / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    assert 'data-setup-tab="developer"' in html
+    assert 'data-setup-pane="developer"' in html
+    assert "04 GELİŞTİRİCİ SEÇENEKLERİ" in html
+    assert "Efe Soner Hekim" in html
+    assert "efesonerhkm@gmail.com" in html
+    assert "https://github.com/ehekim/vince" in html
+
+
+def test_camera_fps_resolution_and_photo_capture(tmp_path, monkeypatch):
+    from pathlib import Path
+    import httpx
+    from vince.ui import app as ui_app
+
+    calls: list[tuple[str, dict | None]] = []
+    fake_jpeg = b"\xff\xd8\xff\xe0" + (b"\x00" * 512) + b"\xff\xd9"
+
+    class FakeResp:
+        def __init__(self, content=b"", payload=None):
+            self.content = content
+            self._payload = payload or {}
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, params=None, timeout=3.0):
+        calls.append((url, params))
+        if url.endswith("/config"):
+            return FakeResp(payload={"ok": True, "fps": params["fps"], "res": params["res"]})
+        if url.endswith("/capture"):
+            return FakeResp(content=fake_jpeg)
+        return FakeResp(payload={"ok": True, "fps_limit": 15, "res": "hd", "width": 1280, "height": 720, "camera_awake": False, "pid": "0x5640", "ip": "192.168.1.50"})
+
+    fake_cfg_path = tmp_path / "config.yaml"
+    fake_cfg_path.write_text("camera:\n  stream_url: http://vince-cam.local:81/stream\n", encoding="utf-8")
+    monkeypatch.setattr(httpx, "get", fake_get)
+    monkeypatch.setattr(ui_app, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(ui_app, "load_config", lambda reload=False: {"camera": {"stream_url": "http://vince-cam.local:81/stream"}})
+    monkeypatch.setattr(ui_app.VinceBridge, "_camera_photos_dir", staticmethod(lambda: tmp_path / "Vince_Kamera"))
+
+    bridge = ui_app.VinceBridge()
+    res_apply = bridge.apply_camera_settings(fps=15, resolution="hd", url="http://vince-cam.local:81/stream")
+    assert res_apply["ok"] is True
+    assert res_apply["applied_live"] is True
+    assert res_apply["fps"] == 15
+    assert res_apply["resolution"] == "hd"
+    assert calls[-1] == ("http://vince-cam.local/config", {"fps": 15, "res": "hd"})
+
+    res_photo = bridge.take_camera_photo(url="http://vince-cam.local:81/stream", resolution="hd")
+    assert res_photo["ok"] is True
+    assert res_photo["filename"].startswith("vince_foto_") and res_photo["filename"].endswith(".jpg")
+    saved = Path(res_photo["path"])
+    assert saved.is_file() and saved.read_bytes() == fake_jpeg
+    assert res_photo["frame_b64"]
+
+    html = (Path(__file__).resolve().parent.parent / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    for token in ('id="cam-res-select"', 'id="cam-fps-select"', 'id="btn-photo-mode"', 'id="btn-photo-shutter"', 'id="btn-cam-gallery"'):
+        assert token in html, f"Eksik kamera kontrolü: {token}"
+
+
+def test_camera_wifi_provisioning_serial_and_http(tmp_path, monkeypatch):
+    from pathlib import Path
+    import httpx
+    from vince.ui import app as ui_app
+
+    fake_cfg_path = tmp_path / "config.yaml"
+    fake_cfg_path.write_text("camera:\n  stream_url: http://vince-cam.local:81/stream\n", encoding="utf-8")
+    monkeypatch.setattr(ui_app, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(ui_app, "load_config", lambda reload=False: {"camera": {"stream_url": "http://vince-cam.local:81/stream"}})
+
+    bridge = ui_app.VinceBridge()
+
+    # 1. USB Seri Port başarı yolu
+    monkeypatch.setattr(
+        ui_app.VinceBridge,
+        "_send_wifi_over_serial",
+        staticmethod(lambda port, ssid, pw: {
+            "ok": True, "found": True, "via": "usb", "port": port, "ip": "192.168.1.44", "ssid": ssid,
+            "message": f"USB ({port}) ile '{ssid}' ağına bağlandı! IP: 192.168.1.44",
+        }),
+    )
+    res_usb = bridge.configure_camera_wifi("Efe2.4GHz", "gizli123", port="COM3")
+    assert res_usb["ok"] is True
+    assert res_usb["via"] == "usb"
+    assert res_usb["stream_url"] == "http://192.168.1.44:81/stream"
+
+    # 2. Kablosuz HTTP fallback yolu
+    http_calls: list[tuple[str, dict]] = []
+
+    class FakeResp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"ok": True, "ssid": "YeniAg"}
+
+    monkeypatch.setattr(httpx, "get", lambda u, params=None, timeout=4.0: (http_calls.append((u, params)), FakeResp())[1])
+    res_wifi = bridge.configure_camera_wifi("YeniAg", "sifre99", port="wifi")
+    assert res_wifi["ok"] is True
+    assert res_wifi["via"] == "wifi"
+    assert http_calls and http_calls[0][0].endswith("/wifi")
+    assert http_calls[0][1] == {"ssid": "YeniAg", "pass": "sifre99"}
+
+    # 3. UI öğeleri kontrolü
+    html = (Path(__file__).resolve().parent.parent / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    for token in ('id="cam-wifi-box"', 'id="opt_cam_wifi_ssid"', 'id="opt_cam_wifi_pass"', 'id="opt_cam_wifi_port"', 'id="btn-cam-wifi-connect"'):
+        assert token in html, f"Eksik kamera Wi-Fi UI öğesi: {token}"
+
+
+def test_face_vision_profiles_emotion_attitude_and_registry(tmp_path, monkeypatch):
+    from pathlib import Path
+    import numpy as np
+
+    from vince.tools import face_vision, registry
+
+    # 1. Profil deposu: kaydet, eşleştir, tavır güncelle, yabancı reddet, sil
+    store = face_vision.FaceProfileStore(path=tmp_path / "faces.json")
+    v_efe = np.zeros(128, dtype=np.float32)
+    v_efe[0] = 1.0
+    v_hoca = np.zeros(128, dtype=np.float32)
+    v_hoca[1] = 1.0
+    v_stranger = np.zeros(128, dtype=np.float32)
+    v_stranger[2] = 1.0
+
+    p_efe = store.upsert_profile("Efe", [v_efe], relation="Yaratıcı", attitude_preset="samimi")
+    p_hoca = store.upsert_profile("Hoca", [v_hoca], relation="Jüri", attitude_preset="resmi")
+    assert p_efe["samples"] == 1 and p_hoca["samples"] == 1
+
+    # Diskten yeniden okuma doğrulaması
+    store2 = face_vision.FaceProfileStore(path=tmp_path / "faces.json")
+    m_efe, sim_efe = store2.match(v_efe, threshold=0.38)
+    assert m_efe is not None and m_efe["name"] == "Efe" and sim_efe > 0.99
+    m_hoca, sim_hoca = store2.match(v_hoca, threshold=0.38)
+    assert m_hoca is not None and m_hoca["name"] == "Hoca" and sim_hoca > 0.99
+    m_str, _ = store2.match(v_stranger, threshold=0.38)
+    assert m_str is None
+
+    upd = store2.update_attitude("Efe", attitude="Çok esprili ve rahat konuş.")
+    assert upd is not None and "esprili" in upd["attitude"]
+
+    # 2. Duygu JSON ayrıştırıcı & tavır yönergesi üretici
+    em = face_vision._parse_emotion_json('```json\n{"emotion":"tired","confidence":0.9,"cue":"gözleri yorgun","tone_hint":"yumuşak konuş"}\n```')
+    assert em["emotion"] == "yorgun" and em["label"] == "YORGUN" and em["cue"] == "gözleri yorgun"
+
+    dir_efe = face_vision.build_attitude_directive(
+        person_name="Efe", recognized=True, relation="Yaratıcı", attitude=upd["attitude"],
+        emotion=em["emotion"], cue=em["cue"], tone_hint=em["tone_hint"], proactive_greet=True,
+    )
+    assert "Efe" in dir_efe and "YORGUN" in dir_efe and "esprili" in dir_efe and "selam ver" in dir_efe
+
+    dir_stranger = face_vision.build_attitude_directive(person_name="YABANCI", recognized=False, emotion="sakin")
+    assert "Misafir" in dir_stranger
+
+    # 3. HUD çizimi hatasız çalışmalı
+    canvas = np.zeros((240, 320, 3), dtype=np.uint8)
+    hud = face_vision.draw_face_hud(
+        canvas,
+        [face_vision.DetectedFace(bbox=(80, 50, 90, 90), det_score=0.95, name="Efe", recognized=True, similarity=0.92)],
+        emotion_label="YORGUN",
+        fps=18.5,
+    )
+    assert hud.shape == canvas.shape
+
+    # 4. Registry & UI & build_exe.ps1 kontrolleri
+    monkeypatch.setattr(face_vision.face_controller, "store", store2)
+    tool_names = {t["function"]["name"] for t in registry.TOOLS_DEFINITIONS}
+    assert "face_vision" in tool_names
+    assert "face_vision" in registry.MAIN_LOOP_TOOLS
+    assert "Efe" in registry.execute_tool("face_vision", {"action": "list_people"})
+    assert store2.delete_profile("Hoca") is True
+
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    for token in ('id="btn-face-toggle"', 'id="cam-face-panel"', 'id="face-name-input"', 'id="face-preset-select"', 'id="btn-face-enroll"', 'id="btn-face-emotion"', 'id="opt-face-auto-tone"'):
+        assert token in html, f"Eksik yüz tanıma UI öğesi: {token}"
+    ps1 = (root / "build_exe.ps1").read_text(encoding="utf-8")
+    assert '--hidden-import "vince.tools.face_vision"' in ps1
+
+
+def test_usb_camera_protocol_bridge_and_build(monkeypatch, tmp_path):
+    from pathlib import Path
+    import struct
+
+    from vince.tools import hardware, usb_cam
+    from vince.ui import app as ui_app
+
+    # 1. URL algılama ve port çözme
+    assert usb_cam.is_usb_source("usb://auto") is True
+    assert usb_cam.is_usb_source("usb://COM3") is True
+    assert usb_cam.is_usb_source("COM3") is True
+    assert usb_cam.is_usb_source("usb") is True
+    assert usb_cam.is_usb_source("http://vince-cam.local:81/stream") is False
+    assert usb_cam.is_usb_source("0") is False
+
+    monkeypatch.setattr(
+        hardware,
+        "list_serial_ports",
+        lambda: [
+            {"device": "COM1", "description": "Communications Port"},
+            {"device": "COM3", "description": "USB-SERIAL CH340 (COM3)"},
+        ],
+    )
+    assert usb_cam.resolve_usb_port("usb://auto") == "COM3"
+    assert usb_cam.resolve_usb_port("usb://com7") == "COM7"
+    assert usb_cam.resolve_usb_port("com5") == "COM5"
+
+    # 2. Binary çerçeve ayrıştırıcı: gürültü + art arda 2 kare (en tazeyi seç) + yarım kare
+    jpg1 = b"\xff\xd8" + (b"\x11" * 200) + b"\xff\xd9"
+    jpg2 = b"\xff\xd8" + (b"\x22" * 260) + b"\xff\xd9"
+    pkt1 = usb_cam.FRAME_MAGIC + struct.pack("<I", len(jpg1)) + jpg1
+    pkt2 = usb_cam.FRAME_MAGIC + struct.pack("<I", len(jpg2)) + jpg2
+    partial = usb_cam.FRAME_MAGIC + struct.pack("<I", 400) + b"\xff\xd8" + (b"\x33" * 50)
+    buf = bytearray(b"BOOT NOISE\r\n" + pkt1 + pkt2 + partial)
+    got = usb_cam._extract_framed_jpeg(buf)
+    assert got == jpg2
+    assert buf.startswith(usb_cam.FRAME_MAGIC)
+
+    # 3. VinceBridge USB normalizasyon & dağıtım (HTTP'ye dokunmadan)
+    s_u, c_u, st_u = ui_app.VinceBridge._derive_cam_endpoints("usb")
+    assert s_u == "usb://auto" and c_u == "usb://auto" and st_u == "usb://auto"
+    assert ui_app.VinceBridge._normalize_cam_url("com3") == "usb://COM3"
+
+    bridge = ui_app.VinceBridge()
+    monkeypatch.setattr(usb_cam, "get_usb_cam_status", lambda spec: {"ok": True, "online": True, "summary": f"USB OK {spec}"})
+    st = bridge.get_esp_cam_status("usb://COM3")
+    assert st["ok"] is True and "COM3" in st["summary"]
+
+    monkeypatch.setattr(usb_cam, "capture_usb_jpeg", lambda spec, resolution="": jpg2)
+    monkeypatch.setattr(ui_app.VinceBridge, "_camera_photos_dir", staticmethod(lambda: tmp_path / "Vince_Kamera"))
+    ph = bridge.take_camera_photo("usb://COM3", resolution="vga")
+    assert ph["ok"] is True and Path(ph["path"]).exists() and Path(ph["path"]).read_bytes() == jpg2
+
+    # 4. UI ve build_exe.ps1 entegrasyonu
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    for token in ('id="btn-cam-usb"', "setCameraUsbMode", "start_usb_preview", "get_usb_preview_snapshot"):
+        assert token in html, f"Eksik USB kamera UI öğesi: {token}"
+    ps1 = (root / "build_exe.ps1").read_text(encoding="utf-8")
+    assert '--hidden-import "vince.tools.usb_cam"' in ps1
+
+
+def test_wifi_robot_udp_controller_and_ui():
+    import socket
+    import threading
+    from pathlib import Path
+
+    from vince.tools import hardware
+
+    # Yerel sahte ESP32-U UDP sunucusu
+    srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    srv.bind(("127.0.0.1", 0))
+    srv.settimeout(2.0)
+    srv_port = srv.getsockname()[1]
+    received: list[str] = []
+    stop_ev = threading.Event()
+
+    def _serve() -> None:
+        while not stop_ev.is_set():
+            try:
+                data, addr = srv.recvfrom(256)
+            except OSError:
+                break
+            msg = data.decode("ascii", errors="ignore").strip()
+            received.append(msg)
+            reply = b"PONG,VINCE_ROBOT,PINS:33-25-26-27,IP:127.0.0.1\n" if msg == "PING" else b"OK\n"
+            srv.sendto(reply, addr)
+
+    th = threading.Thread(target=_serve, daemon=True)
+    th.start()
+    ctrl = hardware.RobotController(hardware.MockRobot())
+    try:
+        st = ctrl.reconfigure(mode="wifi", wifi_host="127.0.0.1", wifi_port=srv_port)
+        assert st["mode"] == "wifi" and st["connected"] is True and st["ip"] == "127.0.0.1"
+        assert ctrl.send_motor(150, 150, 400) == "OK"
+        assert ctrl.send_head(90) == "OK"
+        assert ctrl.stop() == "OK"
+        assert ctrl.send_motor(999, 0, 500).startswith("ERR,")
+        assert "PING" in received
+        assert "M,150,150,400" in received
+        assert "H,90" in received
+        assert "S" in received
+    finally:
+        stop_ev.set()
+        ctrl.close()
+        srv.close()
+        th.join(timeout=1.0)
+
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    assert 'value="wifi"' in html and 'id="opt_robot_wifi_host"' in html
+
+
+def test_developer_manual_drive_bridge_and_ui(monkeypatch):
+    from pathlib import Path
+
+    from vince.tools import hardware
+    from vince.ui.app import VinceBridge
+
+    ctrl = hardware.RobotController(hardware.MockRobot())
+    monkeypatch.setattr(hardware, "robot", ctrl)
+    bridge = VinceBridge()
+
+    r_fwd = bridge.manual_robot_drive(180, 180, 340)
+    assert r_fwd["ok"] is True and r_fwd["cmd"] == "M,180,180,340" and r_fwd["reply"] == "OK"
+
+    r_stop = bridge.manual_robot_stop()
+    assert r_stop["ok"] is True and r_stop["cmd"] == "S"
+
+    r_head = bridge.manual_robot_head(75)
+    assert r_head["ok"] is True and r_head["angle"] == 75 and r_head["cmd"] == "H,75"
+
+    r_clamp_hi = bridge.manual_robot_head(999)
+    assert r_clamp_hi["ok"] is True and r_clamp_hi["angle"] == 90
+
+    r_clamp_lo = bridge.manual_robot_head(0)
+    assert r_clamp_lo["ok"] is True and r_clamp_lo["angle"] == 45
+
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "vince" / "ui" / "index.html").read_text(encoding="utf-8")
+    for token in (
+        'id="dev-drive-box"',
+        'id="btn-drive-w"',
+        'id="btn-drive-a"',
+        'id="btn-drive-s"',
+        'id="btn-drive-d"',
+        'id="btn-drive-e"',
+        'id="dev-drive-speed"',
+        'id="dev-servo-angle"',
+        'id="btn-dev-check-upd"',
+        "manual_robot_drive",
+        "manual_robot_head",
+        "check_vince_update",
+    ):
+        assert token in html, f"Eksik manuel sürüş UI öğesi: {token}"
+
+
+def test_remote_updater_version_comparison_and_build(monkeypatch):
+    from pathlib import Path
+    import httpx
+    from vince.tools import updater
+
+    assert updater.is_newer_version("1.2.0", "1.0.0") is True
+    assert updater.is_newer_version("1.0.0", "1.0.0") is False
+    assert updater.is_newer_version("0.9.9", "1.0.0") is False
+
+    class _Resp:
+        status_code = 200
+        def json(self):
+            return {
+                "tag_name": "v9.9.0",
+                "html_url": "https://github.com/ehekim/vince/releases/tag/v9.9.0",
+                "assets": [{"name": "Vince-win64.zip", "browser_download_url": "https://example.com/Vince.zip"}],
+                "body": "OTA + WASD",
+            }
+
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: _Resp())
+    res = updater.check_remote_update()
+    assert res["ok"] is True and res["update_available"] is True and res["remote_version"] == "9.9.0"
+    assert res["download_url"] == "https://example.com/Vince.zip"
+
+    root = Path(__file__).resolve().parent.parent
+    ps1 = (root / "build_exe.ps1").read_text(encoding="utf-8")
+    assert '--hidden-import "vince.tools.updater"' in ps1
+
+
+def test_embodiment_physical_mimics_and_self_awareness(monkeypatch):
+    from vince.persona import get_system_prompt
+    from vince.tools import embodiment, hardware, registry, routines
+
+    class _SpyRobot(hardware.MockRobot):
+        def __init__(self):
+            super().__init__()
+            self.sent: list[str] = []
+
+        def _send_raw(self, cmd: str) -> str:
+            self.sent.append(cmd.strip())
+            return super()._send_raw(cmd)
+
+    spy_bot = _SpyRobot()
+    ctrl = hardware.RobotController(spy_bot)
+    monkeypatch.setattr(hardware, "robot", ctrl)
+
+    # 1) Gerçek fiziksel mimik koreografisi — 90° merkezli, 0° asla gönderilmez!
+    res_emote = embodiment.perform_emote("greet", blocking=True)
+    assert "selamlama" in res_emote.lower()
+    assert any(cmd.startswith("H,") for cmd in spy_bot.sent)
+    assert any(cmd.startswith("M,") for cmd in spy_bot.sent)
+    assert "H,90" in spy_bot.sent and "S" in spy_bot.sent
+    assert all(cmd != "H,0" for cmd in spy_bot.sent)
+
+    # 2) 0° sert engel: 0 istense bile 45° alt sınırına kırpılır!
+    r_zero = registry.execute_tool("tilt_head", {"angle": 0})
+    assert "45" in r_zero
+    r_tilt = registry.execute_tool("tilt_head", {"angle": 90})
+    assert "90" in r_tilt
+
+    # 3) Registry üzerinden yeni araçlar: look_at_me, learn_visual, approach, see_world, body_status
+    tool_names = {t["function"]["name"] for t in registry.TOOLS_DEFINITIONS}
+    assert {"emote", "tilt_head", "move", "look_at_me", "learn_visual", "see_world", "body_status"}.issubset(tool_names)
+
+    r_app = registry.execute_tool("move", {"direction": "approach", "duration_ms": 400})
+    assert "90°" in r_app
+
+    r_body = registry.execute_tool("body_status", {})
+    assert "Fiziksel Gövde" in r_body and "Bilgisayar Beyni" in r_body
+
+    # 4) Şov modu rutini ve öz-farkındalık sistem istemi
+    r_sov = routines.run_routine("sov")
+    assert "Şov modu" in r_sov
+    prompt = get_system_prompt("normal")
+    assert "ESP32-C3" in prompt and "look_at_me" in prompt and "learn_visual" in prompt and "90" in prompt
+

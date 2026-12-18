@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 
 from vince.config import BUNDLE_DIR, DATA_DIR, ROOT_DIR, cfg, load_config
 from vince.persona import HAFIZA_FILE, KARAKTER_FILE, append_memory, ensure_user_files
-from vince.tools import desktop_agent, hardware, internet, pc, routines, wellness
+from vince.tools import desktop_agent, email_reader, face_vision, hardware, internet, pc, routines, updater, usb_cam, vision, wellness
 from vince.tools import spotify as spp
 from vince.tools.productivity import store
 from vince.tools.registry import TOOLS_DEFINITIONS, set_confirm_handler
@@ -148,6 +148,16 @@ class VinceBridge:
     def _tray_status(self) -> tuple[str, bool]:
         return self._state, bool(self._mute_flag[0])
 
+    @staticmethod
+    def _is_window_alive(win: Any) -> bool:
+        if win is None:
+            return False
+        native = getattr(win, "native", None)
+        if native is not None:
+            if getattr(native, "IsDisposed", False) or getattr(native, "Disposing", False):
+                return False
+        return True
+
     def _push(self, kind: str, text: str) -> None:
         if kind == "state":
             self._state = text
@@ -191,7 +201,7 @@ class VinceBridge:
         if kind in ("state", "mode", "mute"):
             self._push_mini(kind, text)
         win = self._window
-        if self._quitting or win is None:
+        if self._quitting or not self._is_window_alive(win):
             return
         try:
             js = f"window.onVinceEvent({json.dumps(kind)}, {json.dumps(text)})"
@@ -201,7 +211,7 @@ class VinceBridge:
 
     def _push_mini(self, kind: str, text: str) -> None:
         mini = self._mini_window
-        if mini is None or self._quitting:
+        if self._quitting or not self._is_window_alive(mini):
             return
         if not self._mini_visible and kind != "theme":
             return
@@ -398,6 +408,18 @@ class VinceBridge:
                 self._tray.stop()
             except Exception:  # noqa: BLE001
                 pass
+        try:
+            usb_cam.usb_preview_controller.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            vision.vision_controller.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            face_vision.face_controller.stop()
+        except Exception:  # noqa: BLE001
+            pass
         try:
             hardware.robot.close()
         except Exception:  # noqa: BLE001
@@ -599,6 +621,606 @@ class VinceBridge:
         self._push("tool", f"arrange_windows: {res}")
         return {"ok": True, "message": res}
 
+    @staticmethod
+    def _normalize_cam_url(raw: str) -> str:
+        s = str(raw or "").strip()
+        if not s:
+            return "http://vince-cam.local:81/stream"
+        if usb_cam.is_usb_source(s):
+            low = s.lower()
+            if low in ("usb", "usb://", "usb://auto"):
+                return "usb://auto"
+            body = s[6:].strip() if low.startswith("usb://") else s
+            if body.lower().startswith("com"):
+                return "usb://" + body.upper()
+            return "usb://" + (body or "auto")
+        if not s.startswith(("http://", "https://")):
+            s = "http://" + s
+        return s
+
+    _CAM_RESOLUTIONS: dict[str, tuple[int, int, str]] = {
+        "qvga": (320, 240, "320×240 (QVGA)"),
+        "vga": (640, 480, "640×480 (VGA)"),
+        "svga": (800, 600, "800×600 (SVGA)"),
+        "xga": (1024, 768, "1024×768 (XGA)"),
+        "hd": (1280, 720, "1280×720 (HD)"),
+    }
+
+    @staticmethod
+    def _camera_photos_dir() -> Path:
+        pics = Path.home() / "Pictures"
+        base = pics if pics.is_dir() else (Path.home() / "Desktop")
+        return base / "Vince_Kamera"
+
+    @staticmethod
+    def _derive_cam_endpoints(stream_url: str) -> tuple[str, str, str]:
+        from urllib.parse import urlparse
+
+        url = VinceBridge._normalize_cam_url(stream_url)
+        if usb_cam.is_usb_source(url):
+            return url, url, url
+        p = urlparse(url)
+        scheme = p.scheme or "http"
+        host = p.hostname or "vince-cam.local"
+        base_ctrl = f"{scheme}://{host}"
+        return url, f"{base_ctrl}/capture", f"{base_ctrl}/status"
+
+    def get_camera_config(self) -> dict[str, Any]:
+        raw = str(cfg("camera", "stream_url", default="http://vince-cam.local:81/stream") or "").strip()
+        stream_url, capture_url, status_url = self._derive_cam_endpoints(raw)
+        try:
+            fps = max(1, min(30, int(cfg("camera", "esp_fps", default=30) or 30)))
+        except (TypeError, ValueError):
+            fps = 30
+        res = str(cfg("camera", "esp_resolution", default="vga") or "vga").strip().lower()
+        if res not in self._CAM_RESOLUTIONS:
+            res = "vga"
+        return {
+            "ok": True,
+            "stream_url": stream_url,
+            "capture_url": capture_url,
+            "status_url": status_url,
+            "fps": fps,
+            "resolution": res,
+            "photo_dir": str(self._camera_photos_dir()),
+        }
+
+    def save_camera_url(self, url: str) -> dict[str, Any]:
+        stream_url, capture_url, status_url = self._derive_cam_endpoints(url)
+        cfg_path = ROOT_DIR / "config.yaml"
+        conf = load_config(reload=True)
+        conf.setdefault("camera", {})["stream_url"] = stream_url
+        cfg_path.write_text(yaml.safe_dump(conf, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        load_config(reload=True)
+        return {
+            "ok": True,
+            "stream_url": stream_url,
+            "capture_url": capture_url,
+            "status_url": status_url,
+            "message": "Kamera adresi kaydedildi.",
+        }
+
+    def apply_camera_settings(self, fps: int = 30, resolution: str = "vga", url: str = "") -> dict[str, Any]:
+        import httpx
+
+        try:
+            fps_val = max(1, min(30, int(fps)))
+        except (TypeError, ValueError):
+            fps_val = 30
+        res_key = str(resolution or "vga").strip().lower()
+        if res_key not in self._CAM_RESOLUTIONS:
+            res_key = "vga"
+        w, h, res_label = self._CAM_RESOLUTIONS[res_key]
+
+        cfg_path = ROOT_DIR / "config.yaml"
+        conf = load_config(reload=True)
+        cam_sec = conf.setdefault("camera", {})
+        cam_sec["esp_fps"] = fps_val
+        cam_sec["esp_resolution"] = res_key
+        cfg_path.write_text(yaml.safe_dump(conf, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        load_config(reload=True)
+
+        raw = str(url or "").strip() or str(cfg("camera", "stream_url", default="http://vince-cam.local:81/stream"))
+        stream_url, _cap, status_url = self._derive_cam_endpoints(raw)
+        if usb_cam.is_usb_source(stream_url):
+            res_u = usb_cam.configure_usb_camera(stream_url, fps_val, res_key)
+            applied = bool(res_u.get("applied_live"))
+            return {
+                "ok": True,
+                "applied_live": applied,
+                "fps": fps_val,
+                "resolution": res_key,
+                "width": w,
+                "height": h,
+                "stream_url": stream_url,
+                "message": (
+                    f"USB uygulandı: {res_label} · {fps_val} FPS"
+                    if applied
+                    else f"Kaydedildi ({res_label} · {fps_val} FPS) — USB kamera bağlanınca uygulanır."
+                ),
+                **({"error": res_u["error"]} if res_u.get("error") else {}),
+            }
+
+        config_url = status_url.rsplit("/status", 1)[0] + "/config"
+        try:
+            resp = httpx.get(config_url, params={"fps": fps_val, "res": res_key}, timeout=3.5)
+            resp.raise_for_status()
+            return {
+                "ok": True,
+                "applied_live": True,
+                "fps": fps_val,
+                "resolution": res_key,
+                "width": w,
+                "height": h,
+                "stream_url": stream_url,
+                "message": f"Uygulandı: {res_label} · {fps_val} FPS",
+            }
+        except Exception as e:  # noqa: BLE001
+            return {
+                "ok": True,
+                "applied_live": False,
+                "fps": fps_val,
+                "resolution": res_key,
+                "width": w,
+                "height": h,
+                "stream_url": stream_url,
+                "message": f"Kaydedildi ({res_label} · {fps_val} FPS) — kamera çevrimiçi olunca uygulanır.",
+                "error": str(e),
+            }
+
+    def take_camera_photo(self, url: str = "", resolution: str = "") -> dict[str, Any]:
+        import base64
+        import httpx
+
+        raw = str(url or "").strip() or str(cfg("camera", "stream_url", default="http://vince-cam.local:81/stream"))
+        _stream, capture_url, _status = self._derive_cam_endpoints(raw)
+        res_key = str(resolution or "").strip().lower()
+        params = {"res": res_key} if res_key in self._CAM_RESOLUTIONS else None
+        try:
+            if usb_cam.is_usb_source(capture_url):
+                data = usb_cam.capture_usb_jpeg(
+                    capture_url, resolution=(res_key if res_key in self._CAM_RESOLUTIONS else "")
+                )
+            else:
+                try:
+                    resp = httpx.get(capture_url, params=params, timeout=5.0)
+                    resp.raise_for_status()
+                except Exception:
+                    found_ip = hardware.discover_esp_cam_ip(timeout_s=0.8)
+                    if not found_ip:
+                        raise
+                    new_stream = f"http://{found_ip}:81/stream"
+                    _s2, capture_url, _st2 = self._derive_cam_endpoints(new_stream)
+                    resp = httpx.get(capture_url, params=params, timeout=5.0)
+                    resp.raise_for_status()
+                    self.save_camera_url(new_stream)
+                data = bytes(resp.content or b"")
+            if len(data) < 256 or not data.startswith(b"\xff\xd8"):
+                return {"ok": False, "message": "Kameradan geçerli JPEG görüntüsü alınamadı."}
+            out_dir = self._camera_photos_dir()
+            out_dir.mkdir(parents=True, exist_ok=True)
+            fname = f"vince_foto_{datetime.now():%Y%m%d_%H%M%S}.jpg"
+            out_path = out_dir / fname
+            out_path.write_bytes(data)
+            size_kb = round(len(data) / 1024.0, 1)
+            return {
+                "ok": True,
+                "path": str(out_path),
+                "filename": fname,
+                "size_kb": size_kb,
+                "frame_b64": base64.b64encode(data).decode("ascii"),
+                "message": f"Fotoğraf kaydedildi: {fname} ({size_kb} KB)",
+            }
+        except Exception as e:  # noqa: BLE001
+            return {
+                "ok": False,
+                "message": f"Fotoğraf çekilemedi — ESP32-CAM bağlantısını kontrol et ({e}).",
+                "error": str(e),
+            }
+
+    def open_camera_photos_folder(self) -> dict[str, Any]:
+        out_dir = self._camera_photos_dir()
+        try:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            if os.name == "nt":
+                os.startfile(str(out_dir))  # type: ignore[attr-defined]
+            else:
+                webbrowser.open(out_dir.as_uri())
+            return {"ok": True, "path": str(out_dir)}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "message": f"Klasör açılamadı: {e}"}
+
+    def get_current_wifi_ssid(self) -> dict[str, Any]:
+        """Windows'ta bilgisayarın şu an bağlı olduğu Wi-Fi ağ adını (SSID) okur."""
+        if os.name != "nt":
+            return {"ok": False, "ssid": "", "message": "Otomatik Wi-Fi okuma yalnızca Windows'ta desteklenir."}
+        try:
+            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            proc = subprocess.run(
+                ["netsh", "wlan", "show", "interfaces"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=4,
+                creationflags=flags,
+            )
+            for line in (proc.stdout or "").splitlines():
+                stripped = line.strip()
+                if stripped.upper().startswith("SSID") and not stripped.upper().startswith("BSSID"):
+                    parts = stripped.split(":", 1)
+                    if len(parts) == 2 and parts[1].strip():
+                        return {"ok": True, "ssid": parts[1].strip()}
+            return {"ok": False, "ssid": "", "message": "Aktif Wi-Fi bağlantısı bulunamadı."}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "ssid": "", "message": f"Wi-Fi adı okunamadı: {e}"}
+
+    @staticmethod
+    def _send_wifi_over_serial(port: str, ssid: str, password: str) -> dict[str, Any]:
+        import serial
+
+        # USB kamera akışı açıksa portu geçici olarak serbest bırak
+        for ctrl in (usb_cam.usb_preview_controller, vision.vision_controller, face_vision.face_controller):
+            try:
+                ctrl.stop()
+            except Exception:  # noqa: BLE001
+                pass
+
+        last_err = f"{port} üzerinde ESP32-CAM yanıt vermedi."
+        for baud in (usb_cam.USB_BAUD, 115200):
+            try:
+                ser = serial.Serial(port, baud, timeout=0.25)
+            except Exception as e:  # noqa: BLE001
+                return {"ok": False, "found": False, "message": f"{port} açılamadı: {e}"}
+
+            try:
+                # CH340 / ESP32-CAM-MB otomatik reset devresini normal çalışma modunda serbest bırak (EN=HIGH, IO0=HIGH)
+                ser.dtr = False
+                ser.rts = False
+
+                pong = False
+                saw_any_rx = False
+                pulse_done = False
+                ping_deadline = time.monotonic() + (4.2 if baud == usb_cam.USB_BAUD else 3.5)
+                next_ping = time.monotonic() + 0.25
+                pulse_at = time.monotonic() + 1.8
+
+                while time.monotonic() < ping_deadline:
+                    now = time.monotonic()
+                    if not saw_any_rx and not pulse_done and now >= pulse_at:
+                        pulse_done = True
+                        ser.dtr = False
+                        ser.rts = True
+                        time.sleep(0.12)
+                        ser.rts = False
+                        next_ping = time.monotonic() + 0.45
+                    if now >= next_ping:
+                        ser.write(b"USB_STOP\nWIFI_PING\n")
+                        ser.flush()
+                        next_ping = now + 0.60
+                    raw = ser.readline()
+                    if not raw:
+                        continue
+                    saw_any_rx = True
+                    txt = raw.decode("utf-8", errors="replace").strip()
+                    if "WIFI_PONG:" in txt or "WIFI_STATUS:" in txt:
+                        pong = True
+                        break
+
+                if not pong:
+                    continue
+
+                clean_ssid = ssid.replace("\r", "").replace("\n", "").replace("\t", " ")
+                clean_pass = password.replace("\r", "").replace("\n", "").replace("\t", " ")
+                ser.reset_input_buffer()
+                ser.write(f"WIFI_SET:{clean_ssid}\t{clean_pass}\n".encode("utf-8"))
+                ser.flush()
+
+                deadline = time.monotonic() + 20.0
+                while time.monotonic() < deadline:
+                    raw = ser.readline()
+                    if not raw:
+                        continue
+                    line = raw.decode("utf-8", errors="replace").strip()
+                    if "WIFI_OK:" in line:
+                        payload = line.split("WIFI_OK:", 1)[1]
+                        parts = payload.split("\t", 1)
+                        ip = parts[0].strip()
+                        connected_ssid = parts[1].strip() if len(parts) > 1 else clean_ssid
+                        return {
+                            "ok": True,
+                            "found": True,
+                            "via": "usb",
+                            "port": port,
+                            "ip": ip,
+                            "ssid": connected_ssid,
+                            "message": f"USB ({port}) ile '{connected_ssid}' ağına bağlandı! IP: {ip}",
+                        }
+                    if "WIFI_ERR:" in line:
+                        reason = line.split("WIFI_ERR:", 1)[1].strip() or "Bağlanılamadı."
+                        return {
+                            "ok": False,
+                            "found": True,
+                            "via": "usb",
+                            "port": port,
+                            "message": f"Kamera bağlanamadı: {reason}",
+                        }
+                return {
+                    "ok": False,
+                    "found": True,
+                    "via": "usb",
+                    "port": port,
+                    "message": "Wi-Fi bilgisi gönderildi ancak 20 sn içinde bağlantı yanıtı alınamadı (2.4 GHz ve şifreyi kontrol et).",
+                }
+            finally:
+                try:
+                    ser.dtr = False
+                    ser.rts = False
+                    ser.close()
+                except Exception:  # noqa: BLE001
+                    pass
+
+        return {"ok": False, "found": False, "message": last_err}
+
+    def configure_camera_wifi(
+        self, ssid: str, password: str = "", port: str = "auto", url: str = ""
+    ) -> dict[str, Any]:
+        """ESP32-CAM'in Wi-Fi bilgisini USB Seri Port veya kablosuz HTTP üzerinden kalıcı olarak değiştirir."""
+        import httpx
+
+        clean_ssid = str(ssid or "").strip()
+        clean_pass = str(password or "")
+        if not clean_ssid:
+            return {"ok": False, "message": "Wi-Fi ağ adı (SSID) boş olamaz."}
+
+        port_spec = str(port or "auto").strip()
+        low_port = port_spec.lower()
+
+        # 1) USB Seri Port yolu (açıkça COM seçildiyse veya otomatikte port bulunduysa)
+        if low_port != "wifi":
+            candidate_ports: list[str] = []
+            if low_port != "auto":
+                candidate_ports = [port_spec]
+            else:
+                ports = hardware.list_serial_ports()
+                # CH340 / CP210x / USB-SERIAL portlarını öne al
+                def _score(p: dict[str, str]) -> int:
+                    desc = str(p.get("description") or "").lower()
+                    return 0 if any(k in desc for k in ("ch340", "cp210", "usb-serial", "esp")) else 1
+
+                for item in sorted(ports, key=_score):
+                    dev = str(item.get("device") or "").strip()
+                    if dev:
+                        candidate_ports.append(dev)
+
+            for p_name in candidate_ports:
+                res = self._send_wifi_over_serial(p_name, clean_ssid, clean_pass)
+                if res.get("found"):
+                    if res.get("ok") and res.get("ip"):
+                        new_stream = f"http://{res['ip']}:81/stream"
+                        self.save_camera_url(new_stream)
+                        res["stream_url"] = new_stream
+                    return res
+                if low_port != "auto":
+                    return res
+
+        # 2) Kablosuz HTTP yolu (mevcut kamera adresi veya 192.168.4.1 kurulum ağı)
+        raw_url = str(url or "").strip() or str(cfg("camera", "stream_url", default="http://vince-cam.local:81/stream"))
+        _s, _c, status_url = self._derive_cam_endpoints(raw_url)
+        base_main = status_url.rsplit("/status", 1)[0]
+        http_targets = [f"{base_main}/wifi"]
+        if "192.168.4.1" not in base_main:
+            http_targets.append("http://192.168.4.1/wifi")
+
+        last_err = ""
+        for target in http_targets:
+            try:
+                resp = httpx.get(target, params={"ssid": clean_ssid, "pass": clean_pass}, timeout=4.0)
+                resp.raise_for_status()
+                data = resp.json()
+                if data.get("ok"):
+                    self.save_camera_url("http://vince-cam.local:81/stream")
+                    return {
+                        "ok": True,
+                        "via": "wifi",
+                        "ssid": clean_ssid,
+                        "stream_url": "http://vince-cam.local:81/stream",
+                        "message": f"Kablosuz gönderildi — kamera '{clean_ssid}' ağına geçiyor (5–10 sn içinde hazır olur).",
+                    }
+                last_err = str(data.get("message") or "Kamera isteği reddetti.")
+            except Exception as e:  # noqa: BLE001
+                last_err = str(e)
+
+        return {
+            "ok": False,
+            "message": (
+                "Kamera ne USB'de ne de ağda bulunamadı. "
+                "Kamerayı USB ile takıp portu seçebilir veya telefon/PC'den 'Vince-CAM-Kurulum' (şifre: vince123) "
+                "ağına bağlanıp http://192.168.4.1 üzerinden ayarlayabilirsin."
+            ),
+            "error": last_err,
+        }
+
+    def get_esp_cam_status(self, url: str = "") -> dict[str, Any]:
+        import httpx
+
+        raw = str(url or "").strip() or str(cfg("camera", "stream_url", default="http://vince-cam.local:81/stream"))
+        stream_url, capture_url, status_url = self._derive_cam_endpoints(raw)
+        if usb_cam.is_usb_source(stream_url):
+            return usb_cam.get_usb_cam_status(stream_url)
+        # .local Windows DNS 3.5 sn takılmasını atlayıp 25 ms'de gerçek kamera IP'sini çözümle
+        resolved_stream = hardware.resolve_esp_cam_stream_url(stream_url)
+        if resolved_stream != stream_url:
+            stream_url, capture_url, status_url = self._derive_cam_endpoints(resolved_stream)
+        try:
+            resp = httpx.get(status_url, timeout=2.0)
+            resp.raise_for_status()
+            data = resp.json()
+        except Exception as first_err:  # noqa: BLE001
+            # IP değiştiyse veya önbellek eskidiyse UDP 4211 ile kameranın güncel IP'sini otomatik bul
+            hardware.invalidate_esp_cam_cache()
+            found_ip = hardware.discover_esp_cam_ip(timeout_s=0.8)
+            if not found_ip:
+                return {
+                    "ok": False,
+                    "online": False,
+                    "awake": False,
+                    "stream_url": stream_url,
+                    "capture_url": capture_url,
+                    "summary": f"Bağlanılamadı ({status_url}) — kartın aynı Wi-Fi'da açık olduğundan emin ol.",
+                    "error": str(first_err),
+                }
+            new_stream = f"http://{found_ip}:81/stream"
+            stream_url, capture_url, status_url = self._derive_cam_endpoints(new_stream)
+            try:
+                resp = httpx.get(status_url, timeout=2.5)
+                resp.raise_for_status()
+                data = resp.json()
+                self.save_camera_url(new_stream)
+            except Exception as e2:  # noqa: BLE001
+                return {
+                    "ok": False,
+                    "online": False,
+                    "awake": False,
+                    "stream_url": stream_url,
+                    "capture_url": capture_url,
+                    "summary": f"Bağlanılamadı ({status_url}) — kartın aynı Wi-Fi'da açık olduğundan emin ol.",
+                    "error": str(e2),
+                }
+
+        try:
+            awake = bool(data.get("camera_awake", False))
+            pid = str(data.get("pid") or "").upper()
+            cpu = data.get("cpu_mhz")
+            ip = str(data.get("ip") or "")
+            fps = data.get("fps_limit")
+            res_key = str(data.get("res") or "").strip().lower()
+            w = data.get("width")
+            h = data.get("height")
+            sensor = "OV5640" if "5640" in pid else ("OV2640" if "2640" in pid else (pid or "ESP32-CAM"))
+            parts = [sensor]
+            if w and h:
+                parts.append(f"{w}×{h}")
+            if cpu:
+                parts.append(f"{cpu} MHz")
+            parts.append("UYANIK" if awake else "UYKUDA (SERİN)")
+            if fps:
+                parts.append(f"{int(round(float(fps)))} FPS")
+            if ip:
+                parts.append(ip)
+            return {
+                "ok": True,
+                "online": True,
+                "awake": awake,
+                "ip": ip,
+                "fps": int(round(float(fps))) if fps else None,
+                "resolution": res_key if res_key in self._CAM_RESOLUTIONS else None,
+                "stream_url": str(data.get("stream") or stream_url),
+                "capture_url": f"http://{ip}/capture" if ip else capture_url,
+                "summary": " · ".join(parts),
+            }
+        except Exception as e:  # noqa: BLE001
+            return {
+                "ok": False,
+                "online": False,
+                "awake": False,
+                "stream_url": stream_url,
+                "capture_url": capture_url,
+                "summary": f"Bağlanılamadı ({status_url}) — kartın aynı Wi-Fi'da açık olduğundan emin ol.",
+                "error": str(e),
+            }
+
+    def start_usb_preview(self, url: str = "usb://auto") -> dict[str, Any]:
+        try:
+            vision.vision_controller.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            face_vision.face_controller.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        return usb_cam.usb_preview_controller.start(url=str(url or "usb://auto").strip())
+
+    def stop_usb_preview(self) -> dict[str, Any]:
+        return usb_cam.usb_preview_controller.stop()
+
+    def get_usb_preview_snapshot(self, include_frame: bool = True) -> dict[str, Any]:
+        return usb_cam.usb_preview_controller.snapshot(include_frame=bool(include_frame))
+
+    def start_aruco_vision(self, url: str = "", drive_motors: bool = False) -> dict[str, Any]:
+        return vision.vision_controller.start(url=str(url or "").strip(), drive_motors=bool(drive_motors))
+
+    def stop_aruco_vision(self) -> dict[str, Any]:
+        return vision.vision_controller.stop()
+
+    def set_aruco_drive_motors(self, enabled: bool) -> dict[str, Any]:
+        return vision.vision_controller.set_drive_motors(bool(enabled))
+
+    def get_aruco_snapshot(self, include_frame: bool = True) -> dict[str, Any]:
+        return vision.vision_controller.snapshot(include_frame=bool(include_frame))
+
+    def start_face_vision(
+        self, url: str = "", drive_motors: bool = False, auto_tone: bool = True
+    ) -> dict[str, Any]:
+        return face_vision.face_controller.start(
+            url=str(url or "").strip(),
+            drive_motors=bool(drive_motors),
+            auto_tone=bool(auto_tone),
+        )
+
+    def stop_face_vision(self) -> dict[str, Any]:
+        return face_vision.face_controller.stop()
+
+    def set_face_vision_options(
+        self, drive_motors: bool | None = None, auto_tone: bool | None = None
+    ) -> dict[str, Any]:
+        return face_vision.face_controller.set_options(drive_motors=drive_motors, auto_tone=auto_tone)
+
+    def get_face_vision_snapshot(self, include_frame: bool = True) -> dict[str, Any]:
+        return face_vision.face_controller.snapshot(include_frame=bool(include_frame))
+
+    def list_face_profiles(self) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "profiles": face_vision.face_controller.store.list_profiles(),
+            "presets": [
+                {"key": k, "label": v[0], "text": v[1]}
+                for k, v in face_vision.ATTITUDE_PRESETS.items()
+            ],
+        }
+
+    def enroll_face_profile(
+        self,
+        name: str,
+        relation: str = "",
+        attitude: str = "",
+        attitude_preset: str = "samimi",
+        url: str = "",
+    ) -> dict[str, Any]:
+        res = face_vision.face_controller.enroll_person(
+            name=str(name or "").strip(),
+            relation=str(relation or "").strip(),
+            attitude=str(attitude or "").strip(),
+            attitude_preset=str(attitude_preset or "samimi").strip(),
+            samples=3,
+            url=str(url or "").strip(),
+        )
+        res["profiles"] = face_vision.face_controller.store.list_profiles()
+        return res
+
+    def delete_face_profile(self, name_or_id: str) -> dict[str, Any]:
+        ok = face_vision.face_controller.store.delete_profile(str(name_or_id or ""))
+        return {
+            "ok": ok,
+            "profiles": face_vision.face_controller.store.list_profiles(),
+            "message": "Profil silindi." if ok else "Profil bulunamadı.",
+        }
+
+    def analyze_face_emotion_now(self, url: str = "") -> dict[str, Any]:
+        return face_vision.face_controller.analyze_emotion_now(
+            url=str(url or "").strip(), push_to_vince=True
+        )
+
     def get_stats(self) -> dict[str, Any]:
         todos = 0
         try:
@@ -644,7 +1266,7 @@ class VinceBridge:
     def get_audio_devices(self) -> dict[str, list[str]]:
         from vince.audio.capture import list_audio_devices
 
-        return list_audio_devices()
+        return list_audio_devices(refresh=(self._state == "STOPPED"))
 
     def list_serial_ports(self) -> list[dict[str, str]]:
         return hardware.list_serial_ports()
@@ -654,6 +1276,83 @@ class VinceBridge:
 
     def reconnect_robot(self) -> dict[str, Any]:
         return hardware.robot.reconnect()
+
+    def check_vince_update(self) -> dict[str, Any]:
+        return updater.check_remote_update()
+
+    def install_vince_update(self, download_url: str = "", release_url: str = "") -> dict[str, Any]:
+        res = updater.apply_remote_update(download_url=download_url, release_url=release_url)
+        if res.get("restarting"):
+            threading.Timer(0.4, self.quit_app).start()
+        return res
+
+    def manual_robot_drive(self, left: int = 0, right: int = 0, duration_ms: int = 340) -> dict[str, Any]:
+        from vince.tools import embodiment
+
+        embodiment.cancel_emote(stop_motors=False)
+        try:
+            lv = max(-255, min(255, int(left)))
+            rv = max(-255, min(255, int(right)))
+            dur = max(50, min(5000, int(duration_ms)))
+        except (TypeError, ValueError):
+            return {"ok": False, "reply": "ERR,PARAMS", "robot": hardware.robot.status()}
+        backend = getattr(hardware.robot, "_backend", None)
+        if lv == 0 and rv == 0:
+            res = backend.send_fast_udp("S\n") if isinstance(backend, hardware.WifiRobot) else hardware.robot.stop()
+        else:
+            ok_v, reason = backend.safety.validate_motor(lv, rv, dur) if backend is not None else (True, "")
+            if not ok_v:
+                res = f"ERR,{reason}"
+            elif isinstance(backend, hardware.WifiRobot):
+                res = backend.send_fast_udp(f"M,{lv},{rv},{dur}\n")
+            else:
+                res = hardware.robot.send_motor(lv, rv, dur)
+        ok = not str(res).startswith("ERR")
+        return {
+            "ok": ok,
+            "cmd": "S" if (lv == 0 and rv == 0) else f"M,{lv},{rv},{dur}",
+            "reply": str(res),
+            "robot": hardware.robot.status(),
+        }
+
+    def manual_robot_stop(self) -> dict[str, Any]:
+        from vince.tools import embodiment
+
+        embodiment.cancel_emote(stop_motors=False)
+        backend = getattr(hardware.robot, "_backend", None)
+        res = backend.send_fast_udp("S\n") if isinstance(backend, hardware.WifiRobot) else hardware.robot.stop()
+        return {
+            "ok": not str(res).startswith("ERR"),
+            "cmd": "S",
+            "reply": str(res),
+            "robot": hardware.robot.status(),
+        }
+
+    def manual_robot_head(self, angle: int = 90) -> dict[str, Any]:
+        from vince.tools import embodiment
+
+        embodiment.cancel_emote(stop_motors=False)
+        backend = getattr(hardware.robot, "_backend", None)
+        lo = getattr(getattr(backend, "safety", None), "angle_min", 45)
+        hi = getattr(getattr(backend, "safety", None), "angle_max", 90)
+        try:
+            ang = max(int(lo), min(int(hi), int(angle)))
+        except (TypeError, ValueError):
+            return {"ok": False, "angle": 90, "reply": "ERR,ANGLE", "robot": hardware.robot.status()}
+        ok_v, reason = backend.safety.validate_head(ang) if backend is not None else (True, "")
+        if not ok_v:
+            res = f"ERR,{reason}"
+        elif isinstance(backend, hardware.WifiRobot):
+            res = backend.send_fast_udp(f"H,{ang}\n")
+        else:
+            res = hardware.robot.send_head(ang)
+        return {
+            "ok": not str(res).startswith("ERR"),
+            "angle": ang,
+            "cmd": f"H,{ang}",
+            "reply": str(res),
+            "robot": hardware.robot.status(),
+        }
 
     def start_mic_test(self, input_device: str | None = None, sensitivity: float | None = None) -> dict[str, Any]:
         self.stop_mic_test()
@@ -869,6 +1568,12 @@ class VinceBridge:
             "spotify_id": env.get("SPOTIFY_CLIENT_ID", ""),
             "spotify_connected": sp_ok(),
             "evren_key": env.get("EVREN_API_KEY", "").replace("your_evren_api_key_here", ""),
+            "email_address": env.get("EMAIL_ADDRESS", "").replace("your_email@gmail.com", ""),
+            "email_app_password": env.get("EMAIL_APP_PASSWORD", "").replace("your_gmail_app_password", ""),
+            "email_connected": bool(
+                env.get("EMAIL_ADDRESS", "").strip()
+                and env.get("EMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+            ),
             "has_gemini": bool(gkey.strip()),
             "voice": str(cfg("gemini", "voice", default="Puck")),
             "work_voice": str(cfg("gestures", "work_voice", default="Fenrir") or "Fenrir").strip(),
@@ -895,6 +1600,8 @@ class VinceBridge:
             "robot_mode": str(cfg("robot", "mode", default="mock")).lower(),
             "robot_port": str(cfg("robot", "port", default="COM3")),
             "robot_baud": int(cfg("robot", "baud", default=115200)),
+            "robot_wifi_host": str(cfg("robot", "wifi_host", default="vince-robot.local") or "vince-robot.local"),
+            "robot_wifi_port": int(cfg("robot", "wifi_port", default=4210) or 4210),
             "audio_devices": self.get_audio_devices(),
             "serial_ports": self.list_serial_ports(),
             "robot_status": self.get_robot_status(),
@@ -910,12 +1617,23 @@ class VinceBridge:
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "message": f"Spotify hatası: {e}"}
 
+    def test_email_connection(self, address: str = "", app_password: str = "") -> dict[str, Any]:
+        try:
+            return email_reader.test_connection(
+                address=str(address or "").strip(),
+                app_password=str(app_password or "").strip(),
+            )
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "message": f"E-posta bağlantı hatası: {e}"}
+
     def save_and_start(self, data: dict[str, Any]) -> dict[str, Any]:
         self.stop_mic_test()
         env = _read_env()
         env["GEMINI_API_KEY"] = str(data.get("gemini_key", "")).strip()
         env["SPOTIFY_CLIENT_ID"] = str(data.get("spotify_id", "")).strip()
         env["EVREN_API_KEY"] = str(data.get("evren_key", "")).strip()
+        env["EMAIL_ADDRESS"] = str(data.get("email_address", "")).strip()
+        env["EMAIL_APP_PASSWORD"] = email_reader._clean_password(str(data.get("email_app_password", "")))
 
         env_path = ROOT_DIR / ".env"
         env_path.write_text(
@@ -982,15 +1700,23 @@ class VinceBridge:
         conf.setdefault("wellness", {})["enabled"] = wellness_on
         conf["wellness"]["break_interval_min"] = break_min
 
-        rmode = "serial" if str(data.get("robot_mode", "mock")).strip().lower() == "serial" else "mock"
+        raw_rmode = str(data.get("robot_mode", "mock")).strip().lower()
+        rmode = raw_rmode if raw_rmode in ("serial", "wifi") else "mock"
         rport = str(data.get("robot_port") or "COM3").strip() or "COM3"
         try:
             rbaud = int(data.get("robot_baud") or 115200)
         except (TypeError, ValueError):
             rbaud = 115200
+        rwifi_host = str(data.get("robot_wifi_host") or "vince-robot.local").strip() or "vince-robot.local"
+        try:
+            rwifi_port = max(1, min(65535, int(data.get("robot_wifi_port") or 4210)))
+        except (TypeError, ValueError):
+            rwifi_port = 4210
         conf.setdefault("robot", {})["mode"] = rmode
         conf["robot"]["port"] = rport
         conf["robot"]["baud"] = rbaud
+        conf["robot"]["wifi_host"] = rwifi_host
+        conf["robot"]["wifi_port"] = rwifi_port
 
         primary = str(data.get("wake_primary") or DEFAULT_WAKE_WORD).strip() or DEFAULT_WAKE_WORD
         variants = parse_wake_variants(data.get("wake_variants"), primary=primary)
@@ -1012,7 +1738,9 @@ class VinceBridge:
         load_config(reload=True)
         set_windows_autostart(autostart_on, minimized=start_min)
         wellness.monitor.reload_config(enabled=wellness_on, break_interval_min=break_min)
-        hardware.robot.reconfigure(mode=rmode, port=rport, baud=rbaud)
+        hardware.robot.reconfigure(
+            mode=rmode, port=rport, baud=rbaud, wifi_host=rwifi_host, wifi_port=rwifi_port
+        )
         if self._tray is not None:
             self._tray.set_hotkey(hk)
 
@@ -1191,6 +1919,33 @@ def launch_app(start_minimized: bool | None = None) -> None:
             bridge._window = None
             bridge._mini_window = None
 
+        def _cleanup_resources() -> None:
+            _begin_shutdown()
+            bridge.stop_mic_test()
+            tray.stop()
+            bridge.stop_vince(wait=True, timeout=1.5)
+            _destroy_mini()
+            try:
+                usb_cam.usb_preview_controller.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                vision.vision_controller.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                face_vision.face_controller.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                hardware.robot.close()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                internet.close_http_client()
+            except Exception:  # noqa: BLE001
+                pass
+
         def _on_closing() -> bool:
             if not bridge._quitting and bool(cfg("ui", "minimize_to_tray", default=True)):
                 bridge.exit_mini_mode()
@@ -1198,35 +1953,11 @@ def launch_app(start_minimized: bool | None = None) -> None:
                 t_hide.daemon = True
                 t_hide.start()
                 return False
-            _begin_shutdown()
-            bridge.stop_mic_test()
-            tray.stop()
-            bridge.stop_vince(wait=True, timeout=1.5)
-            _destroy_mini()
-            try:
-                hardware.robot.close()
-            except Exception:  # noqa: BLE001
-                pass
-            try:
-                internet.close_http_client()
-            except Exception:  # noqa: BLE001
-                pass
+            _cleanup_resources()
             return True
 
         def _on_closed() -> None:
-            _begin_shutdown()
-            bridge.stop_mic_test()
-            tray.stop()
-            bridge.stop_vince(wait=True, timeout=1.5)
-            _destroy_mini()
-            try:
-                hardware.robot.close()
-            except Exception:  # noqa: BLE001
-                pass
-            try:
-                internet.close_http_client()
-            except Exception:  # noqa: BLE001
-                pass
+            _cleanup_resources()
 
         window.events.minimized += _on_minimized
         window.events.restored += _on_restored

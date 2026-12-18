@@ -4,7 +4,7 @@
 
 gemini:
   model: gemini-3.1-flash-live-preview   # veya "auto"
-  voice: Puck                            # Puck | Charon | Kore | Fenrir | Aoede
+  voice: Charon                          # Puck | Charon | Kore | Fenrir | Aoede
   barge_in: false                        # Kulaklık kullanıyorsan true yap (araya girme)
   echo_tail_s: 0.45                      # Hoparlör yankı sönümleme payı (sn)
   google_search: false                   # Free tier'da false kalmalı; Billing bağlarsan true yap
@@ -47,10 +47,13 @@ routines:
   custom: {}                             # Özel makrolar: isim -> [{tool: ..., args: {...}}]
 
 camera:
-  enabled: false                         # true yapınca 1 veya 2 kameradan canlı görüntü akar
+  enabled: true                          # true yapınca ESP32-CAM veya yerel kameradan canlı görüntü akar
   indices: [0]                           # Tek kamera: [0] | Çift kamera: [0, 1]
-  fps: 1.0
+  fps: 0.7
   width: 640
+  esp_fps: 30
+  esp_resolution: vga
+  stream_url: http://vince-cam.local:81/stream   # ESP32-CAM canlı yayın adresi (otomatik UDP 4211 keşfi destekli)
 
 audio:
   sample_rate: 16000
@@ -76,15 +79,17 @@ stt:
   evren_model: qwen3-asr-1.7b
 
 robot:
-  mode: mock                             # mock | serial (Arduino / ESP32)
-  port: COM3
+  mode: wifi                             # wifi (ESP32-C3 UDP) | serial (USB) | mock (simülasyon)
+  port: COM5
   baud: 115200
+  wifi_host: vince-robot.local
+  wifi_port: 4210
 
 safety:
   max_speed: 255
   max_duration_ms: 5000
-  servo_angle_min: 0
-  servo_angle_max: 180
+  servo_angle_min: 45                    # 0° donanımsal/yazılımsal yasak; 90° tam dik göz teması
+  servo_angle_max: 90
   confirm_critical_tools: true
   confirm_timeout_s: 5
 
@@ -108,3 +113,10 @@ wellness:
   battery_warn_pct: 20
   ram_warn_pct: 88
   cooldown_min: 25
+
+email:
+  imap_host: imap.gmail.com
+  imap_port: 993
+  mailbox: INBOX
+  timeout_s: 12
+  max_results: 10

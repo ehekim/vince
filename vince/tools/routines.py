@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from vince.config import cfg, get_logger
-from vince.tools import desktop_agent, internet, pc
+from vince.tools import desktop_agent, embodiment, internet, pc
 from vince.tools.productivity import scheduler, store
 
 logger = get_logger(__name__)
@@ -28,12 +28,17 @@ _BUILTIN_ROUTINES: list[dict[str, str]] = [
     {
         "id": "sunum",
         "label": "SUNUM MODU",
-        "description": "Spotify duraklat, ekran parlaklığı %85, sistem ve görev kontrolü",
+        "description": "Spotify duraklat, ekran parlaklığı %85, robot uyanış mimiği ve sistem kontrolü",
+    },
+    {
+        "id": "sov",
+        "label": "ŞOV MODU",
+        "description": "Fiziksel dans/şov koreografisi + canlı gövde ve kamera öz-farkındalık raporu",
     },
     {
         "id": "iyi_geceler",
         "label": "İYİ GECELER",
-        "description": "Spotify duraklat, ekran parlaklığı %25 ve açık pencere özeti",
+        "description": "Spotify duraklat, ekran parlaklığı %25, robot dinlenme duruşu ve pencere özeti",
     },
 ]
 
@@ -53,6 +58,11 @@ _ALIASES: dict[str, str] = {
     "sunum modu": "sunum",
     "demo": "sunum",
     "presentation": "sunum",
+    "sov": "sov",
+    "sov modu": "sov",
+    "show": "sov",
+    "dans": "sov",
+    "tanitim": "sov",
     "iyi geceler": "iyi_geceler",
     "iyi_geceler": "iyi_geceler",
     "gece": "iyi_geceler",
@@ -87,34 +97,50 @@ def list_routines() -> list[dict[str, str]]:
     return out
 
 
+def _safe_step(label: str, fn, *args, **kwargs) -> str:
+    try:
+        res = fn(*args, **kwargs)
+        return str(res) if res is not None else "tamam"
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Rutin adımı başarısız (%s): %s", label, e)
+        return f"{label} alınamadı ({e})"
+
+
 def _run_gunaydin() -> str:
+    _safe_step("selam mimiği", embodiment.perform_emote, "greet")
     city = str(cfg("routines", "city", default="İstanbul") or "İstanbul").strip() or "İstanbul"
     with ThreadPoolExecutor(max_workers=2) as pool:
-        f_weather = pool.submit(internet.get_weather, city)
-        f_finance = pool.submit(internet.get_finance, "döviz")
+        f_weather = pool.submit(_safe_step, "hava durumu", internet.get_weather, city)
+        f_finance = pool.submit(_safe_step, "döviz kurları", internet.get_finance, "döviz")
         weather = f_weather.result()
         finance = f_finance.result()
 
-    todos = store.list_todos(only_pending=True)
-    todo_txt = (
-        f"Bekleyen {len(todos)} görev: " + ", ".join(t["text"] for t in todos[:5])
-        if todos
-        else "Bekleyen yapılacak görev yok."
-    )
-    rem_txt = scheduler.list_reminders()
+    try:
+        todos = store.list_todos(only_pending=True)
+        todo_txt = (
+            f"Bekleyen {len(todos)} görev: " + ", ".join(t["text"] for t in todos[:5])
+            if todos
+            else "Bekleyen yapılacak görev yok."
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Rutin adımı başarısız (yapılacaklar): %s", e)
+        todo_txt = "Yapılacaklar okunamadı."
+    rem_txt = _safe_step("hatırlatıcılar", scheduler.list_reminders)
     return f"Günaydın brifingi — Hava: {weather} | Kurlar: {finance} | {todo_txt} | {rem_txt}"
 
 
 def _run_odak() -> str:
     raw_apps = cfg("gestures", "snap_apps", default=["spotify", "antigravity", "firefox"]) or []
     apps = [str(a).strip() for a in raw_apps if str(a).strip()]
-    launched = [f"{app}: {pc.open_app_or_url(app)}" for app in apps]
-    pomo = scheduler.pomodoro("start")
+    launched = [f"{app}: {_safe_step(app, pc.open_app_or_url, app)}" for app in apps]
+    pomo = _safe_step("pomodoro", scheduler.pomodoro, "start")
 
     tile = ""
     if os.name == "nt" and len(apps) >= 2:
         time.sleep(1.2)
-        tile = desktop_agent.arrange_windows(
+        tile = _safe_step(
+            "pencere dizilimi",
+            desktop_agent.arrange_windows,
             "work",
             left=apps[1],
             right=apps[2] if len(apps) >= 3 else "",
@@ -127,17 +153,29 @@ def _run_odak() -> str:
 
 
 def _run_sunum() -> str:
-    sp = pc.spotify_control("pause")
-    br = desktop_agent.screen_brightness(85)
-    sys_info = pc.get_system_info()
-    todos = store.list_todos(only_pending=True)
-    return f"Sunum modu hazır — Medya: {sp} | {br} | Sistem: {sys_info} | Bekleyen görev: {len(todos)}."
+    _safe_step("uyanış mimiği", embodiment.perform_emote, "wake")
+    sp = _safe_step("medya", pc.spotify_control, "pause")
+    br = _safe_step("parlaklık", desktop_agent.screen_brightness, 85)
+    sys_info = _safe_step("sistem bilgisi", pc.get_system_info)
+    try:
+        todo_cnt = len(store.list_todos(only_pending=True))
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Rutin adımı başarısız (görev sayısı): %s", e)
+        todo_cnt = 0
+    return f"Sunum modu hazır — Medya: {sp} | {br} | Sistem: {sys_info} | Bekleyen görev: {todo_cnt}."
+
+
+def _run_sov() -> str:
+    dance_msg = _safe_step("dans koreografisi", embodiment.perform_emote, "dance")
+    body_msg = _safe_step("gövde durumu", embodiment.get_body_status)
+    return f"Şov modu başlatıldı — {dance_msg} | {body_msg}"
 
 
 def _run_iyi_geceler() -> str:
-    sp = pc.spotify_control("pause")
-    br = desktop_agent.screen_brightness(25)
-    wins = desktop_agent.list_windows()
+    _safe_step("dinlenme duruşu", embodiment.perform_emote, "rest")
+    sp = _safe_step("medya", pc.spotify_control, "pause")
+    br = _safe_step("parlaklık", desktop_agent.screen_brightness, 25)
+    wins = _safe_step("açık pencereler", desktop_agent.list_windows)
     return f"İyi geceler modu — Medya: {sp} | {br} | {wins}"
 
 
@@ -171,6 +209,8 @@ def run_routine(name: str) -> str:
         return _run_odak()
     if canonical == "sunum":
         return _run_sunum()
+    if canonical == "sov":
+        return _run_sov()
     if canonical == "iyi_geceler":
         return _run_iyi_geceler()
 

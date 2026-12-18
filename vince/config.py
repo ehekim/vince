@@ -68,7 +68,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "city": "İstanbul",
         "custom": {},
     },
-    "camera": {"enabled": False, "indices": [0], "fps": 1.0, "width": 640},
+    "camera": {
+        "enabled": False,
+        "indices": [0],
+        "fps": 1.0,
+        "width": 640,
+        "stream_url": "http://vince-cam.local:81/stream",
+    },
     "audio": {
         "sample_rate": 16000,
         "chunk_ms": 32,
@@ -85,7 +91,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_utterance_s": 3.5,
     },
     "stt": {"backend": "auto", "language": "tr", "evren_model": "qwen3-asr-1.7b"},
-    "robot": {"mode": "mock", "port": "COM3", "baud": 115200},
+    "robot": {"mode": "mock", "port": "COM3", "baud": 115200, "wifi_host": "vince-robot.local", "wifi_port": 4210},
     "safety": {
         "max_speed": 255,
         "max_duration_ms": 5000,
@@ -111,6 +117,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "battery_warn_pct": 20,
         "ram_warn_pct": 88,
         "cooldown_min": 25,
+    },
+    "email": {
+        "imap_host": "imap.gmail.com",
+        "imap_port": 993,
+        "mailbox": "INBOX",
+        "timeout_s": 12,
+        "max_results": 10,
     },
 }
 
@@ -169,6 +182,10 @@ def setup_logging() -> None:
         )
         fh.setFormatter(fmt)
         root.addHandler(fh)
+
+    # Üçüncü parti kütüphanelerin gereksiz INFO/DNS gürültüsünü sustur
+    for noisy in ("ddgs", "primp", "httpx", "httpcore", "urllib3"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
 def get_logger(name: str) -> logging.Logger:
