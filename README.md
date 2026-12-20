@@ -80,7 +80,9 @@ vince/
 │   └── ota/                           # 1-tık kablosuz HTTP Push OTA scriptleri (.py & .bat)
 ├── vision_tools/                      # Bağımsız ArUco hedef hizalama & işaretçi üreticiler
 ├── hardware/
-│   └── cad/                           # SolidWorks (.SLDPRT/.SLDASM) & 3D baskı (.STL/.3mf) dosyaları
+│   ├── README.md                      # Donanım özeti (CAD + Elektronik)
+│   ├── cad/                           # Thingiverse #1878565 referansı + özel SolidWorks & STL/3MF alt şasi
+│   └── electronics/                   # Güncel elektrik bağlantı şeması (SVG/PNG), BOM ve güvenlik notları
 └── docs/
     ├── KULLANIM_KILAVUZU.md           # Sıfırdan kurulum, günlük kullanım ve sorun giderme kılavuzu
     ├── DEVIR_TESLIM_VE_MIMARI.md      # Geliştiriciler için derin mimari & bayrak devir-teslim rehberi
@@ -89,14 +91,23 @@ vince/
 
 ---
 
-## Donanım Pin Bağlantı Özeti (ESP32-C3 SuperMini)
+## Elektrik Devresi ve Donanım Pin Bağlantıları
 
-| Bileşen | GPIO Pini | Teknik Detay |
+![VINCE Donanım ve Elektrik Bağlantı Şeması](hardware/electronics/wiring_diagram.png)
+
+> **Güç Zinciri:** `18650 Li-ion (3.7V–4.2V)` → `TP4056` → `Power Switch (SW)` → `MT3608 Boost (5.0V–5.5V)` → Ortak `+5V` & `GND` barası. Detaylı BOM ve güvenlik uyarıları için **[hardware/electronics/README.md](hardware/electronics/README.md)** dosyasına bakın.
+
+| Bileşen | Bağlantı / GPIO | Teknik Detay |
 |---|---|---|
-| Sol Motor İleri / Geri | `GPIO 4` / `GPIO 5` | `1 kHz` 8-bit LEDC PWM, `INVERT_LEFT = true` |
-| Sağ Motor İleri / Geri | `GPIO 6` / `GPIO 7` | `1 kHz` 8-bit LEDC PWM, `INVERT_RIGHT = true` |
-| Kafa Servosu | `GPIO 10` | `50 Hz` 14-bit PWM, `45°–90°` kilit, `90°` açılış, 100 Hz rampa |
-| Kamera Modülü | `ESP32-CAM (AI-Thinker)` | OV5640 / OV2640, `240 MHz` CPU, `PWDN = GPIO 32` |
+| Sol Motor (`MX1616 INA1 / INB1`) | `GPIO 4` / `GPIO 5` | `1 kHz` 8-bit LEDC PWM, `INVERT_LEFT = true` |
+| Sağ Motor (`MX1616 INA2 / INB2`) | `GPIO 6` / `GPIO 7` | `1 kHz` 8-bit LEDC PWM, `INVERT_RIGHT = true` |
+| Kafa Servosu (`SG90 Signal`) | `GPIO 10` | `50 Hz` 14-bit PWM, `45°–90°` kilit, `90°` açılış, 100 Hz rampa |
+| Kamera Modülü (`ESP32-CAM`) | `5V` & `GND` (Wi-Fi) | OV5640 / OV2640, `240 MHz` CPU, `PWDN = GPIO 32` (5 sn serin uyku) |
+
+### 3D Baskı & CAD (Mekanik Şasi)
+
+- **Ana Üst Gövde & Kafa Modeli:** **[Pass the Butter Robot from Rick and Morty — Thingiverse #1878565](https://www.thingiverse.com/thing:1878565)** *(esdev)*
+- **Özel Paletli Alt Şasi:** Thingiverse `#1878565` gövdesinin **altına monte edilmek üzere** SolidWorks'te özel çizilmiş PETG şasi, kapak ve baskıya hazır `.STL`/`.3mf` dosyaları **[`hardware/cad/`](hardware/cad/README.md)** klasöründedir.
 
 ---
 
@@ -147,6 +158,8 @@ pytest
 
 - **Son Kullanıcı & Kurulum Kılavuzu:** [docs/KULLANIM_KILAVUZU.md](docs/KULLANIM_KILAVUZU.md)
 - **Geliştirici Devir-Teslim & Mimari Rehberi:** [docs/DEVIR_TESLIM_VE_MIMARI.md](docs/DEVIR_TESLIM_VE_MIMARI.md)
+- **Elektrik Bağlantı Şeması & BOM:** [hardware/electronics/README.md](hardware/electronics/README.md)
+- **3D Baskı & CAD (Thingiverse #1878565 + Özel Şasi):** [hardware/cad/README.md](hardware/cad/README.md)
 - **Firmware & Kablosuz OTA Rehberi:** [firmware/README.md](firmware/README.md)
 - **Proje Sunumu & A3 Sergi Posteri:** [docs/sunum/](docs/sunum/)
 

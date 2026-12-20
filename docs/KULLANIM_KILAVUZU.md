@@ -15,8 +15,9 @@ Bu kılavuz, VINCE masaüstü sosyal robotunu sıfırdan kurmak, donanım yazıl
 ### Donanım & Ağ
 - **ESP32-C3 SuperMini** (hareket ve kafa servosu kontrolcüsü)
 - **ESP32-CAM (AI-Thinker, OV5640 veya OV2640)** (kamera gözü)
-- **2× DC Motor + H-Köprü Motor Sürücü + 1× Kafa Servosu**
-- **3D Baskı PETG Paletli Şasi:** CAD ve baskıya hazır `.STL` / `.3mf` dosyaları [`hardware/cad/`](../hardware/cad/) klasöründedir.
+- **2× DC Motor + `MX1616` Çift H-Köprü Motor Sürücü + 1× `SG90` Micro Servo**
+- **Güç Sistemi:** `18650 Li-ion Pil (3.7V–4.2V)` + `TP4056` Şarj/Koruma + Güç Anahtarı (`SW`) + `MT3608` Boost (`5.0V–5.5V`) — tam şema için [`hardware/electronics/README.md`](../hardware/electronics/README.md)
+- **3D Baskı Gövde & Şasi:** Ana üst gövde **[Thingiverse #1878565](https://www.thingiverse.com/thing:1878565)** + altına özel çizilmiş PETG paletli alt şasi [`hardware/cad/`](../hardware/cad/README.md)
 - **2.4 GHz Wi-Fi Ağı veya Telefon Hotspot'u:** ESP32 kartları yalnızca **2.4 GHz** bandını destekler. Bilgisayar ve her iki ESP32 aynı 2.4 GHz ağında olmalıdır.
 
 ---

@@ -1,0 +1,292 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 820" width="1400" height="820" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif">
+  <defs>
+    <!-- Crisp Arrow Markers -->
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#C92A2A"/>
+    </marker>
+    <marker id="arr-blk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1E293B"/>
+    </marker>
+    <marker id="arr-blu" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1971C2"/>
+    </marker>
+    <marker id="arr-purp" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#7048E8"/>
+    </marker>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1400" height="820" fill="#F8FAFC"/>
+  <rect x="14" y="14" width="1372" height="792" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="700" y="54" text-anchor="middle" font-size="27" font-weight="800" fill="#0F172A" letter-spacing="0.6">VINCE ROBOT — HARDWARE &amp; WIRING DIAGRAM</text>
+  <text x="700" y="79" text-anchor="middle" font-size="14.5" font-weight="500" fill="#475569">Dual ESP32 Wireless Wi-Fi Architecture  •  Unified +5V Power Bus  •  ESP32-C3 SuperMini + ESP32-CAM (OV5640)</text>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PANEL 1: POWER MANAGEMENT SYSTEM (Top Left)                             -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <rect x="38" y="106" width="846" height="236" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="461" y="132" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1E293B" letter-spacing="0.8">POWER MANAGEMENT SYSTEM</text>
+
+  <!-- 18650 Li-ion Battery -->
+  <g filter="url(#card-shadow)">
+    <rect x="64" y="170" width="154" height="108" rx="10" fill="#EFF6FF" stroke="#334155" stroke-width="2"/>
+    <rect x="218" y="192" width="7" height="24" rx="2" fill="#C92A2A"/>
+    <text x="141" y="206" text-anchor="middle" font-size="15" font-weight="800" fill="#0F172A">18650 Li-ion</text>
+    <text x="141" y="226" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">Battery</text>
+    <text x="141" y="248" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">(3.7V – 4.2V)</text>
+    <text x="205" y="206" text-anchor="end" font-size="16" font-weight="800" fill="#C92A2A">+</text>
+    <text x="205" y="253" text-anchor="end" font-size="18" font-weight="800" fill="#1E293B">−</text>
+  </g>
+
+  <!-- TP4056 Charger & Protection -->
+  <g filter="url(#card-shadow)">
+    <rect x="282" y="170" width="186" height="108" rx="10" fill="#EFF6FF" stroke="#334155" stroke-width="2"/>
+    <text x="375" y="202" text-anchor="middle" font-size="16" font-weight="800" fill="#0F172A">TP4056</text>
+    <text x="375" y="222" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">Charger &amp;</text>
+    <text x="375" y="238" text-anchor="middle" font-size="11.2" font-weight="600" fill="#475569">Protection</text>
+    <text x="375" y="253" text-anchor="middle" font-size="11.2" font-weight="600" fill="#475569">Module</text>
+    <!-- Pin labels -->
+    <text x="291" y="207" font-size="11.5" font-weight="700" fill="#C92A2A">B+</text>
+    <text x="291" y="253" font-size="11.5" font-weight="700" fill="#1E293B">B−</text>
+    <text x="459" y="207" text-anchor="end" font-size="11.5" font-weight="700" fill="#C92A2A">OUT+</text>
+    <text x="459" y="253" text-anchor="end" font-size="11.5" font-weight="700" fill="#1E293B">OUT−</text>
+  </g>
+
+  <!-- Power Switch (SW) -->
+  <text x="540" y="160" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">Power Switch</text>
+  <text x="540" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">(SW)</text>
+  <g filter="url(#card-shadow)">
+    <rect x="506" y="185" width="68" height="36" rx="7" fill="#FFFFFF" stroke="#334155" stroke-width="1.8"/>
+    <circle cx="522" cy="203" r="4" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+    <circle cx="558" cy="203" r="4" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+    <line x1="525" y1="201" x2="554" y2="192" stroke="#C92A2A" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- MT3608 Boost Converter -->
+  <g filter="url(#card-shadow)">
+    <rect x="616" y="170" width="218" height="108" rx="10" fill="#EFF6FF" stroke="#334155" stroke-width="2"/>
+    <text x="725" y="202" text-anchor="middle" font-size="16" font-weight="800" fill="#0F172A">MT3608</text>
+    <text x="725" y="222" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">Boost Converter</text>
+    <text x="725" y="241" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C92A2A">(5.0V – 5.5V)</text>
+    <!-- Pin labels -->
+    <text x="624" y="207" font-size="11" font-weight="700" fill="#C92A2A">VIN+</text>
+    <text x="624" y="253" font-size="11" font-weight="700" fill="#1E293B">VIN−</text>
+    <text x="826" y="207" text-anchor="end" font-size="11" font-weight="700" fill="#C92A2A">VOUT+</text>
+    <text x="826" y="253" text-anchor="end" font-size="11" font-weight="700" fill="#1E293B">VOUT−</text>
+  </g>
+
+  <!-- Battery -> TP4056 -> SW -> MT3608 wires -->
+  <line x1="225" y1="203" x2="278" y2="203" stroke="#C92A2A" stroke-width="2.8" marker-end="url(#arr-red)"/>
+  <line x1="218" y1="249" x2="278" y2="249" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-blk)"/>
+  <line x1="468" y1="203" x2="504" y2="203" stroke="#C92A2A" stroke-width="2.8"/>
+  <line x1="574" y1="203" x2="612" y2="203" stroke="#C92A2A" stroke-width="2.8" marker-end="url(#arr-red)"/>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- COLOR CODE LEGEND (Top Right)                                           -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <rect x="1050" y="106" width="312" height="174" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="1206" y="133" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1E293B" letter-spacing="0.8">COLOR CODE LEGEND</text>
+  <line x1="1072" y1="145" x2="1340" y2="145" stroke="#E2E8F0" stroke-width="1.2"/>
+
+  <line x1="1074" y1="170" x2="1126" y2="170" stroke="#C92A2A" stroke-width="3.2"/>
+  <text x="1140" y="175" font-size="13" font-weight="600" fill="#1E293B">+5.0V – 5.5V Power Rail</text>
+
+  <line x1="1074" y1="200" x2="1126" y2="200" stroke="#1E293B" stroke-width="3.2"/>
+  <text x="1140" y="205" font-size="13" font-weight="600" fill="#1E293B">Common GND (0V)</text>
+
+  <line x1="1074" y1="230" x2="1126" y2="230" stroke="#1971C2" stroke-width="3.2"/>
+  <text x="1140" y="235" font-size="13" font-weight="600" fill="#1E293B">PWM / Signal Control Lines</text>
+
+  <line x1="1074" y1="260" x2="1126" y2="260" stroke="#7048E8" stroke-width="3.2" stroke-dasharray="7,5"/>
+  <text x="1140" y="265" font-size="13" font-weight="600" fill="#1E293B">2.4 GHz Wireless Wi-Fi Link</text>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PANEL 2: WIRELESS CONTROL & PROCESSING (Bottom Left)                    -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <rect x="38" y="370" width="820" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="448" y="396" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1E293B" letter-spacing="0.8">WIRELESS CONTROL &amp; PROCESSING</text>
+
+  <!-- ESP32-CAM Node -->
+  <g filter="url(#card-shadow)">
+    <rect x="64" y="492" width="176" height="148" rx="10" fill="#EFF6FF" stroke="#334155" stroke-width="2"/>
+    <!-- Camera Icon -->
+    <rect x="134" y="507" width="36" height="24" rx="4" fill="#334155"/>
+    <circle cx="152" cy="519" r="6.5" fill="#EFF6FF"/>
+    <circle cx="152" cy="519" r="3" fill="#334155"/>
+    <rect x="143" y="503" width="12" height="5" rx="1.5" fill="#334155"/>
+
+    <text x="152" y="553" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0F172A">ESP32-CAM</text>
+    <text x="152" y="572" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">OV5640 Camera Node</text>
+    <text x="152" y="590" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1971C2">30 FPS VGA · UDP 4211</text>
+    <text x="152" y="606" text-anchor="middle" font-size="10.8" font-weight="600" fill="#64748B">5s Cool Sleep (PWDN)</text>
+    <!-- Power Pins -->
+    <text x="232" y="514" text-anchor="end" font-size="11.5" font-weight="800" fill="#C92A2A">5V</text>
+    <text x="232" y="628" text-anchor="end" font-size="11.5" font-weight="800" fill="#1E293B">GND</text>
+  </g>
+
+  <!-- AI / PC Brain Node -->
+  <g filter="url(#card-shadow)">
+    <rect x="332" y="492" width="192" height="148" rx="10" fill="#F5F3FF" stroke="#5B21B6" stroke-width="2"/>
+    <!-- Brain / PC badge -->
+    <rect x="403" y="506" width="50" height="26" rx="5" fill="#5B21B6"/>
+    <text x="428" y="523" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">AI / PC</text>
+
+    <text x="428" y="553" text-anchor="middle" font-size="15" font-weight="800" fill="#0F172A">Vince.exe</text>
+    <text x="428" y="573" text-anchor="middle" font-size="11.8" font-weight="600" fill="#475569">Gemini Live API</text>
+    <text x="428" y="591" text-anchor="middle" font-size="11.8" font-weight="600" fill="#475569">OpenCV YuNet / SFace</text>
+    <text x="428" y="609" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">SafetyFilter &amp; Mimics</text>
+  </g>
+
+  <!-- Wi-Fi dashed links -->
+  <line x1="244" y1="566" x2="328" y2="566" stroke="#7048E8" stroke-width="2.8" stroke-dasharray="7,5" marker-start="url(#arr-purp)" marker-end="url(#arr-purp)"/>
+  <text x="286" y="554" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">Wi-Fi Link</text>
+  <text x="286" y="584" text-anchor="middle" font-size="10.2" font-weight="600" fill="#64748B">MJPEG :81</text>
+
+  <line x1="528" y1="566" x2="612" y2="566" stroke="#7048E8" stroke-width="2.8" stroke-dasharray="7,5" marker-start="url(#arr-purp)" marker-end="url(#arr-purp)"/>
+  <text x="570" y="554" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5B21B6">Wi-Fi Link</text>
+  <text x="570" y="584" text-anchor="middle" font-size="10.2" font-weight="600" fill="#64748B">UDP :4210</text>
+
+  <text x="428" y="664" text-anchor="middle" font-size="11.8" font-weight="700" fill="#475569">2.4 GHz Wireless Wi-Fi Network</text>
+  <text x="428" y="681" text-anchor="middle" font-size="10.8" font-weight="500" fill="#64748B">(No UART Cables Between Boards)</text>
+  <text x="428" y="697" text-anchor="middle" font-size="10.8" font-weight="600" fill="#5B21B6">HTTP Push OTA Enabled on Both Boards</text>
+
+  <!-- ESP32-C3 SuperMini (Main Motion Controller) -->
+  <g filter="url(#card-shadow)">
+    <rect x="616" y="454" width="218" height="260" rx="10" fill="#EFF6FF" stroke="#334155" stroke-width="2"/>
+    <text x="725" y="482" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0F172A">ESP32-C3 SuperMini</text>
+    <text x="725" y="500" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">(Main Motion Controller · OTA :8080)</text>
+    <line x1="632" y1="511" x2="818" y2="511" stroke="#CBD5E1" stroke-width="1"/>
+
+    <!-- Left power pins -->
+    <text x="626" y="534" font-size="12" font-weight="800" fill="#C92A2A">5V</text>
+    <text x="626" y="628" font-size="12" font-weight="800" fill="#1E293B">GND</text>
+
+    <!-- Right GPIO signal pins (EXACT FINAL FIRMWARE PINS!) -->
+    <text x="824" y="538" text-anchor="end" font-size="12.5" font-weight="800" fill="#1971C2">GPIO 4 (L-FWD)</text>
+    <text x="824" y="566" text-anchor="end" font-size="12.5" font-weight="800" fill="#1971C2">GPIO 5 (L-REV)</text>
+    <text x="824" y="594" text-anchor="end" font-size="12.5" font-weight="800" fill="#1971C2">GPIO 6 (R-FWD)</text>
+    <text x="824" y="622" text-anchor="end" font-size="12.5" font-weight="800" fill="#1971C2">GPIO 7 (R-REV)</text>
+    <line x1="690" y1="646" x2="824" y2="646" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3,3"/>
+    <text x="824" y="672" text-anchor="end" font-size="12.5" font-weight="800" fill="#1971C2">GPIO 10 (Servo)</text>
+    <text x="824" y="692" text-anchor="end" font-size="10.5" font-weight="600" fill="#64748B">50 Hz 14-bit PWM · 45°–90°</text>
+  </g>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PANEL 3: ACTUATORS & MOTOR DRIVER (Bottom Right)                        -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <rect x="920" y="370" width="442" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="1141" y="396" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1E293B" letter-spacing="0.8">ACTUATORS &amp; MOTOR DRIVER</text>
+
+  <!-- MX1616 Dual H-Bridge Motor Driver -->
+  <g filter="url(#card-shadow)">
+    <rect x="984" y="428" width="184" height="206" rx="10" fill="#EFF6FF" stroke="#334155" stroke-width="2"/>
+    <text x="1076" y="454" text-anchor="middle" font-size="16" font-weight="800" fill="#0F172A">MX1616</text>
+    <text x="1076" y="472" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">Dual H-Bridge Driver</text>
+    <line x1="998" y1="482" x2="1154" y2="482" stroke="#CBD5E1" stroke-width="1"/>
+
+    <!-- Left inputs -->
+    <text x="994" y="499" font-size="11.5" font-weight="800" fill="#C92A2A">VCC</text>
+    <text x="994" y="518" font-size="11.5" font-weight="800" fill="#1E293B">GND</text>
+    <text x="994" y="538" font-size="12" font-weight="700" fill="#1971C2">INA1</text>
+    <text x="994" y="566" font-size="12" font-weight="700" fill="#1971C2">INB1</text>
+    <text x="994" y="594" font-size="12" font-weight="700" fill="#1971C2">INA2</text>
+    <text x="994" y="622" font-size="12" font-weight="700" fill="#1971C2">INB2</text>
+
+    <!-- Right outputs -->
+    <text x="1158" y="516" text-anchor="end" font-size="11.2" font-weight="700" fill="#1E293B">OUTA1</text>
+    <text x="1158" y="538" text-anchor="end" font-size="11.2" font-weight="700" fill="#1E293B">OUTB1</text>
+    <text x="1158" y="582" text-anchor="end" font-size="11.2" font-weight="700" fill="#1E293B">OUTA2</text>
+    <text x="1158" y="604" text-anchor="end" font-size="11.2" font-weight="700" fill="#1E293B">OUTB2</text>
+  </g>
+
+  <!-- Motor M1 (Left DC Motor) -->
+  <line x1="1168" y1="512" x2="1220" y2="512" stroke="#1E293B" stroke-width="2.4" marker-end="url(#arr-blk)"/>
+  <line x1="1168" y1="534" x2="1220" y2="534" stroke="#1E293B" stroke-width="2.4" marker-end="url(#arr-blk)"/>
+  <circle cx="1244" cy="523" r="20" fill="#334155" stroke="#0F172A" stroke-width="2"/>
+  <circle cx="1244" cy="523" r="10" fill="#E2E8F0"/>
+  <circle cx="1244" cy="523" r="4" fill="#334155"/>
+  <text x="1274" y="519" font-size="13" font-weight="800" fill="#0F172A">M1: Left</text>
+  <text x="1274" y="536" font-size="12" font-weight="600" fill="#475569">DC Motor</text>
+
+  <!-- Motor M2 (Right DC Motor) -->
+  <line x1="1168" y1="578" x2="1220" y2="578" stroke="#1E293B" stroke-width="2.4" marker-end="url(#arr-blk)"/>
+  <line x1="1168" y1="600" x2="1220" y2="600" stroke="#1E293B" stroke-width="2.4" marker-end="url(#arr-blk)"/>
+  <circle cx="1244" cy="589" r="20" fill="#334155" stroke="#0F172A" stroke-width="2"/>
+  <circle cx="1244" cy="589" r="10" fill="#E2E8F0"/>
+  <circle cx="1244" cy="589" r="4" fill="#334155"/>
+  <text x="1274" y="585" font-size="13" font-weight="800" fill="#0F172A">M2: Right</text>
+  <text x="1274" y="602" font-size="12" font-weight="600" fill="#475569">DC Motor</text>
+
+  <!-- SG90 Micro Servo -->
+  <g filter="url(#card-shadow)">
+    <rect x="1168" y="650" width="174" height="82" rx="10" fill="#EFF6FF" stroke="#334155" stroke-width="2"/>
+    <text x="1278" y="681" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0F172A">SG90</text>
+    <text x="1278" y="699" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">Micro Servo</text>
+    <text x="1278" y="717" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1971C2">Head 45°–90°</text>
+    <!-- Pins -->
+    <text x="1177" y="672" font-size="11.2" font-weight="800" fill="#1971C2">Signal</text>
+    <text x="1177" y="696" font-size="11.2" font-weight="800" fill="#C92A2A">VCC</text>
+    <text x="1177" y="720" font-size="11.2" font-weight="800" fill="#1E293B">GND</text>
+  </g>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- UNIFIED +5.0V – 5.5V POWER BUS (RED)                                    -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- MT3608 VOUT+ -> Main vertical red trunk at x=946 -->
+  <polyline points="834,203 946,203 946,692 1164,692" fill="none" stroke="#C92A2A" stroke-width="2.8" marker-end="url(#arr-red)"/>
+  <text x="955" y="196" font-size="12.5" font-weight="800" fill="#C92A2A">+5.0V – 5.5V BUS</text>
+
+  <!-- Branch to MX1616 VCC -->
+  <line x1="946" y1="495" x2="980" y2="495" stroke="#C92A2A" stroke-width="2.8" marker-end="url(#arr-red)"/>
+  <circle cx="946" cy="495" r="4.5" fill="#C92A2A"/>
+
+  <!-- Branch left from trunk (y=414) to ESP32-C3 5V & ESP32-CAM 5V -->
+  <polyline points="946,414 258,414 258,510 243,510" fill="none" stroke="#C92A2A" stroke-width="2.8" marker-end="url(#arr-red)"/>
+  <circle cx="946" cy="414" r="4.5" fill="#C92A2A"/>
+  <polyline points="594,414 594,530 612,530" fill="none" stroke="#C92A2A" stroke-width="2.8" marker-end="url(#arr-red)"/>
+  <circle cx="594" cy="414" r="4.5" fill="#C92A2A"/>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- COMMON GND BUS (BLACK)                                                  -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- TP4056 OUT- & MT3608 VIN- & VOUT- -> Common GND Horizontal Bus at y=306 -->
+  <polyline points="468,249 488,249 488,306 902,306 902,716 1164,716" fill="none" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-blk)"/>
+  <polyline points="616,249 596,249 596,306" fill="none" stroke="#1E293B" stroke-width="2.8"/>
+  <circle cx="596" cy="306" r="4.5" fill="#1E293B"/>
+  <polyline points="834,249 856,249 856,306" fill="none" stroke="#1E293B" stroke-width="2.8"/>
+  <circle cx="856" cy="306" r="4.5" fill="#1E293B"/>
+  <text x="698" y="328" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1E293B">COMMON GND BUS (0V)</text>
+
+  <!-- Branch to MX1616 GND -->
+  <line x1="902" y1="514" x2="980" y2="514" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-blk)"/>
+  <circle cx="902" cy="514" r="4.5" fill="#1E293B"/>
+
+  <!-- Branch from bottom GND bus (y=716) left to ESP32-C3 GND & ESP32-CAM GND -->
+  <polyline points="902,716 258,716 258,624 243,624" fill="none" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-blk)"/>
+  <circle cx="902" cy="716" r="4.5" fill="#1E293B"/>
+  <polyline points="594,716 594,624 612,624" fill="none" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-blk)"/>
+  <circle cx="594" cy="716" r="4.5" fill="#1E293B"/>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PWM / SIGNAL CONTROL LINES (BLUE: ESP32-C3 -> MX1616 & SG90)            -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <line x1="834" y1="534" x2="980" y2="534" stroke="#1971C2" stroke-width="2.6" marker-end="url(#arr-blu)"/>
+  <line x1="834" y1="562" x2="980" y2="562" stroke="#1971C2" stroke-width="2.6" marker-end="url(#arr-blu)"/>
+  <line x1="834" y1="590" x2="980" y2="590" stroke="#1971C2" stroke-width="2.6" marker-end="url(#arr-blu)"/>
+  <line x1="834" y1="618" x2="980" y2="618" stroke="#1971C2" stroke-width="2.6" marker-end="url(#arr-blu)"/>
+  <line x1="834" y1="668" x2="1164" y2="668" stroke="#1971C2" stroke-width="2.6" marker-end="url(#arr-blu)"/>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- ENGINEERING SAFETY FOOTER                                               -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <rect x="38" y="762" width="1324" height="32" rx="7" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="700" y="782" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">
+    <tspan font-weight="800" fill="#0F172A">SAFETY &amp; CALIBRATION:</tspan>
+    <tspan>   •  5s Hardware Watchdog on ESP32-C3   •  Servo Locked 45°–90° (90° Upright Boot, 0° Forbidden)   •  100 Hz Smooth Ramp (~117°/s)   •  Turn Power Switch OFF Before USB Flashing</tspan>
+  </text>
+</svg>
