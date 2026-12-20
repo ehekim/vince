@@ -170,3 +170,15 @@ pytest
 **Kocaeli Üniversitesi • FOİMYO — Robotik ve Yapay Zeka 2. Sınıf**
 
 - **Efe Soner Hekim**
+
+---
+
+## Lisans
+
+Bu projenin kendi kaynak kodu [`LICENSE`](LICENSE) dosyası kapsamında **PolyForm Noncommercial License 1.0.0** (`PolyForm-Noncommercial-1.0.0`) ile lisanslanmıştır. Kişisel kullanım, okul/eğitim projeleri, araştırma ve ticari olmayan geliştirme/dağıtım serbesttir; **ticari kullanım yasaktır** (ayrı yazılı izin gerekir).
+
+```text
+Required Notice: Copyright (c) 2026 ehekim (https://github.com/ehekim/vince)
+```
+
+> **Üçüncü taraf bileşenler:** Üçüncü taraf CAD modelleri (ör. Thingiverse #1878565) ve kütüphane bağımlılıkları kendi lisanslarına tabidir.

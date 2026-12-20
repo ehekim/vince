@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vince-assistant"
 version = "1.0.0"
-description = "Vince — Gemini Live tabanlı sesten sese masaüstü robot ve kişisel PC asistanı"
+description = "Vince — Gemini Live tabanlı sesten sese masaüstü robot ve kişisel PC asistanı"
+license = { text = "PolyForm-Noncommercial-1.0.0" }
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
