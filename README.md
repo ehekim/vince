@@ -182,3 +182,5 @@ Required Notice: Copyright (c) 2026 ehekim (https://github.com/ehekim/vince)
 ```
 
 > **Üçüncü taraf bileşenler:** Üçüncü taraf CAD modelleri (ör. Thingiverse #1878565) ve kütüphane bağımlılıkları kendi lisanslarına tabidir.
+
+- [@adamaouani69-hash](https://github.com/adamaouani69-hash) � Adam Aouani
