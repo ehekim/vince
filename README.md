@@ -170,6 +170,7 @@ pytest
 **Kocaeli Üniversitesi • FOİMYO — Robotik ve Yapay Zeka 2. Sınıf**
 
 - **Efe Soner Hekim**
+- **Adam Aouani**
 
 ---
 
@@ -183,4 +184,4 @@ Required Notice: Copyright (c) 2026 ehekim (https://github.com/ehekim/vince)
 
 > **Üçüncü taraf bileşenler:** Üçüncü taraf CAD modelleri (ör. Thingiverse #1878565) ve kütüphane bağımlılıkları kendi lisanslarına tabidir.
 
-- [@adamaouani69-hash](https://github.com/adamaouani69-hash) � Adam Aouani
+- [@adamaouani69-hash](https://github.com/adamaouani69-hash) � Adam Aouani
