@@ -1,8 +1,21 @@
-# VINCE — Yapay Zekâ Destekli Masaüstü Sosyal Robot *(Butter Robot'a İthafen)*
+# VINCE — Masaüstü Sesli Asistan, PC Otomasyonu ve Sosyal Robot *(Butter Robot'a İthafen)*
 
-> **Gören, duyan, kişiyi ve duyguyu tanıyan, 90° göz temasıyla konuşan, 12 fiziksel mimik yapan ve Windows bilgisayarını eller serbest yöneten çift ESP32 tabanlı açık kaynaklı masaüstü sosyal robot.**
+> **Gören, duyan, kişiyi ve duyguyu tanıyan, 90° göz temasıyla konuşan, 12 fiziksel mimik yapan ve Windows bilgisayarını eller serbest yöneten çift ESP32 destekli açık kaynaklı masaüstü sesli asistan ve PC otomasyon platformu.**
 >
 > *Kocaeli Üniversitesi • FOİMYO — Robotik ve Yapay Zeka 2. Sınıf Projesi*
+
+## Architecture / Stack
+
+```text
+PC Beyin & Otomasyon (Python 3.13) ──► PyWebView UI (HTML/JS)
+         │                                     │
+         ├── UDP 4210 (hareket/servo) ────────► ESP32-C3 SuperMini (C++ Firmware)
+         └── HTTP MJPEG (:81/stream) ◄──────── ESP32-CAM OV5640 (C++ Firmware)
+```
+
+- **PC Brain & Automation (`vince/`, `run_app.py`):** Python 3.13, Gemini Live API (sesli sohbet + araçlar + SQLite hafıza), OpenCV YuNet/SFace + ArUco, Windows PC otomasyonu (Spotify, YouTube, salt-okunur Gmail IMAP, PDF/DOCX, ekran/fare/klavye).
+- **UI Layer (`vince/ui/`):** PyWebView tabanlı masaüstü kontrol arayüzü (`WASD+E` sürüş, ayarlar, canlı durum ve 1-tık HTTP Push OTA).
+- **Hardware & Firmware (`firmware/`, `hardware/`):** Çift ESP32 gövde — `ESP32-C3 SuperMini` (4× PWM motor + kafa servosu, UDP `4210`) ve `ESP32-CAM OV5640` (`30.3 FPS` MJPEG akış, serin uyku, HTTP Push OTA).
 
 ---
 
